@@ -242,57 +242,52 @@ public class PredictionsRepository : GenericRepository<Prediction>, IPredictions
 
     public async Task<ActionResponse<IEnumerable<PositionDTO>>> GetPositionsAsync(PaginationDTO pagination)
     {
-        var queryable = _context.Predictions
-            .Where(x => x.GroupId == pagination.Id && x.Points.HasValue)
-            .GroupBy(x => x.User)
-            .Select(g => new PositionDTO
-            {
-                User = g.Key,
-                Points = g.Sum(x => x.Points ?? 0)
-            })
-            .OrderByDescending(x => x.Points)
-            .AsQueryable();
+        // Se agrupa por UserId (no por la entidad completa) y solo se traen las columnas que se muestran.
+        var totals = PositionsQuery(pagination)
+            .GroupBy(x => x.UserId)
+            .Select(g => new { UserId = g.Key, Points = g.Sum(x => x.Points ?? 0) });
 
-        if (!string.IsNullOrWhiteSpace(pagination.Filter))
-        {
-            queryable = queryable.Where(x => x.User.FirstName.ToLower().Contains(pagination.Filter.ToLower()) ||
-                                                x.User.LastName.ToLower().Contains(pagination.Filter.ToLower()));
-        }
+        var rows = await totals
+            .Join(_context.Users, t => t.UserId, u => u.Id,
+                (t, u) => new { u.Id, u.FirstName, u.LastName, u.Email, u.Photo, t.Points })
+            .OrderByDescending(x => x.Points)
+            .ThenBy(x => x.FirstName)
+            .ThenBy(x => x.LastName)
+            .ThenBy(x => x.Id)
+            .Paginate(pagination)
+            .ToListAsync();
 
         return new ActionResponse<IEnumerable<PositionDTO>>
         {
             WasSuccess = true,
-            Result = await queryable
-                .Paginate(pagination)
-                .ToListAsync()
+            Result = rows.Select(x => new PositionDTO
+            {
+                User = new User { Id = x.Id, FirstName = x.FirstName, LastName = x.LastName, Email = x.Email, Photo = x.Photo },
+                Points = x.Points
+            }).ToList()
         };
     }
 
     public async Task<ActionResponse<int>> GetTotalRecordsForPositionsAsync(PaginationDTO pagination)
     {
-        var queryable = _context.Predictions
-            .Where(x => x.GroupId == pagination.Id && x.Points.HasValue)
-            .GroupBy(x => x.User)
-            .Select(g => new PositionDTO
-            {
-                User = g.Key,
-                Points = g.Sum(x => x.Points ?? 0)
-            })
-            .OrderByDescending(x => x.Points)
-            .AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(pagination.Filter))
-        {
-            queryable = queryable.Where(x => x.User.FirstName.ToLower().Contains(pagination.Filter.ToLower()) ||
-                                                x.User.LastName.ToLower().Contains(pagination.Filter.ToLower()));
-        }
-
-        double count = await queryable.CountAsync();
         return new ActionResponse<int>
         {
             WasSuccess = true,
-            Result = (int)count
+            Result = await PositionsQuery(pagination).Select(x => x.UserId).Distinct().CountAsync()
         };
+    }
+
+    private IQueryable<Prediction> PositionsQuery(PaginationDTO pagination)
+    {
+        var queryable = _context.Predictions.Where(x => x.GroupId == pagination.Id && x.Points.HasValue);
+
+        if (!string.IsNullOrWhiteSpace(pagination.Filter))
+        {
+            queryable = queryable.Where(x => x.User.FirstName.Contains(pagination.Filter) ||
+                                             x.User.LastName.Contains(pagination.Filter));
+        }
+
+        return queryable;
     }
 
     public async Task<ActionResponse<IEnumerable<Prediction>>> GetAllPredictionsAsync(PaginationDTO pagination)
