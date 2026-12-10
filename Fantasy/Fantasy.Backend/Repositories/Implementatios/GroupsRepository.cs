@@ -238,51 +238,58 @@ public class GroupsRepository : GenericRepository<Group>, IGroupsRepository
 
     public async Task CheckPredictionsForAllMatchesAsync(int id)
     {
-        var group = await _context.Groups
-            .Include(x => x.Members)
-            .FirstOrDefaultAsync(x => x.Id == id);
+        var currentGroup = await _context.Groups
+            .Where(x => x.Id == id)
+            .Select(x => new { x.TournamentId })
+            .FirstOrDefaultAsync();
 
-        if (group == null)
+        if (currentGroup == null)
         {
             return;
         }
 
-        var tournament = await _context.Tournaments
-            .Include(x => x.Matches)
-            .FirstOrDefaultAsync(x => x.Id == group.TournamentId);
+        var userIds = await _context.UserGroups
+            .Where(x => x.GroupId == id)
+            .Select(x => x.UserId)
+            .ToListAsync();
 
-        if (tournament == null)
+        var matchIds = await _context.Matches
+            .Where(x => x.TournamentId == currentGroup.TournamentId)
+            .Select(x => x.Id)
+            .ToListAsync();
+
+        // Una sola consulta con lo existente, en lugar de una por miembro y partido.
+        var existing = (await _context.Predictions
+                .Where(x => x.GroupId == id)
+                .Select(x => new { x.UserId, x.MatchId })
+                .ToListAsync())
+            .Select(x => (x.UserId, x.MatchId))
+            .ToHashSet();
+
+        var newPredictions = (from userId in userIds
+                              from matchId in matchIds
+                              where !existing.Contains((userId, matchId))
+                              select new Prediction
+                              {
+                                  GroupId = id,
+                                  MatchId = matchId,
+                                  TournamentId = currentGroup.TournamentId,
+                                  UserId = userId
+                              }).ToList();
+
+        if (newPredictions.Count == 0)
         {
             return;
         }
 
-        var newPredictions = new List<Prediction>();
-        foreach (var userGroup in group.Members!)
+        _context.AddRange(newPredictions);
+        try
         {
-            foreach (var match in tournament!.Matches!)
-            {
-                var prediction = await _context.Predictions.FirstOrDefaultAsync(x => x.GroupId == group.Id &&
-                                                                                     x.Match.Id == match.Id &&
-                                                                                     x.UserId == userGroup.UserId &&
-                                                                                     x.TournamentId == tournament.Id);
-                if (prediction == null)
-                {
-                    newPredictions.Add(new Prediction
-                    {
-                        Group = group,
-                        Match = match,
-                        Tournament = tournament,
-                        User = userGroup.User,
-                        UserId = userGroup.UserId,
-                    });
-                }
-            }
-        }
-
-        if (newPredictions.Count > 0)
-        {
-            _context.AddRange(newPredictions);
             await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Otra petición simultánea ya las creó (índice único).
         }
     }
 
