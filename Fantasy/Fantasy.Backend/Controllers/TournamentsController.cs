@@ -1,4 +1,5 @@
 ﻿using Fantasy.Backend.UnitsOfWork.Implementations;
+using Fantasy.Backend.Helpers;
 using Fantasy.Backend.UnitsOfWork.Interfaces;
 using Fantasy.Shared.DTOs;
 using Fantasy.Shared.Entities;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Fantasy.Backend.Controllers;
 
 [ApiController]
+[AdminWrites]
 [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 [Route("api/[controller]")]
 public class TournamentsController : GenericController<Tournament>
