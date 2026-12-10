@@ -11,12 +11,13 @@ Pronósticos de fútbol por grupos. La solución está en `Fantasy/Fantasy.sln`.
 | `Fantasy.Backend` | Web API .NET 8, EF Core 9 (SQL Server), Identity + JWT |
 | `Fantasy.Frontend` | Blazor WebAssembly .NET 8, MudBlazor 7 |
 | `Fantasy.Shared` | Entidades, DTOs, recursos de localización |
-| `Fantasy.Tests` | MSTest (todavía sin pruebas reales) |
+| `Fantasy.Tests` | MSTest: pruebas HTTP de permisos (requieren LocalDB) |
 
 ## Comandos
 
 ```bash
 dotnet build Fantasy/Fantasy.sln
+dotnet test Fantasy/Fantasy.Tests
 dotnet run --project Fantasy/Fantasy.Backend --launch-profile https    # https://localhost:7135
 dotnet run --project Fantasy/Fantasy.Frontend --launch-profile https   # https://localhost:7036
 dotnet ef migrations add <Nombre> --project Fantasy/Fantasy.Backend
@@ -41,6 +42,8 @@ dotnet ef database update --project Fantasy/Fantasy.Backend
 - Filtros: `Contains(filtro)` sin `ToLower()` (la collation ya ignora mayúsculas).
 - `User` es un `IdentityUser`: los campos sensibles llevan `[JsonIgnore]`. No exponer nuevos.
 - Los puntos solo los asigna el cierre de partido (10 por marcador exacto).
+- Controladores de administración: `[AdminWrites]` (todo lo que no sea GET exige `Admin`). Si un usuario normal debe escribir ahí, `[OwnerWrite]` y validar el dueño con el usuario del token, nunca con el DTO.
+- El rol (`UserType`) nunca se toma del cliente.
 
 ## Frontend (móvil primero)
 
