@@ -3,7 +3,9 @@ using Fantasy.Backend.Helpers;
 using Fantasy.Backend.UnitsOfWork.Interfaces;
 using Fantasy.Shared.DTOs;
 using Fantasy.Shared.Entities;
+using Fantasy.Shared.Enums;
 using Fantasy.Shared.Responses;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -208,6 +210,12 @@ public class AccountsController : ControllerBase
 
         User user = model;
 
+        // El rol no lo decide el cliente: solo un administrador puede crear otro.
+        if (!await IsCallerAdminAsync())
+        {
+            user.UserType = UserType.User;
+        }
+
         if (!string.IsNullOrEmpty(model.Photo))
         {
             var photoUser = Convert.FromBase64String(model.Photo);
@@ -304,6 +312,13 @@ public class AccountsController : ControllerBase
         }
 
         return await _mailHelper.SendMailAsync(user.FullName, user.Email!, _configuration["Mail:SubjectConfirmationEn"]!, string.Format(_configuration["Mail:BodyConfirmationEn"]!, tokenLink), language);
+    }
+
+    // CreateUser es anónimo, así que el token (si viene) hay que validarlo a mano.
+    private async Task<bool> IsCallerAdminAsync()
+    {
+        var result = await HttpContext.AuthenticateAsync(JwtBearerDefaults.AuthenticationScheme);
+        return result.Principal?.IsInRole(nameof(UserType.Admin)) == true;
     }
 
     private TokenDTO BuildToken(User user)
