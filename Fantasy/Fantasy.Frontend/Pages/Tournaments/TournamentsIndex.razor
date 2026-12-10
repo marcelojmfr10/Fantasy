@@ -9,7 +9,7 @@ else
     <MudTable Items="@Tournaments"
               @ref="table" ServerData="LoadListAsync" Dense="true" Hover="true" Striped="true" FixedHeader="true" FixedFooter="true">
         <ToolBarContent>
-            <div class="d-flex justify-content-between">
+            <div class="toolbar-title">
                 <MudText Typo="Typo.h6" Class="me-4"> @Localizer["Tournaments"]</MudText>
                 <MudButton Variant="Variant.Outlined"
                            EndIcon="@Icons.Material.Filled.Add"
@@ -28,15 +28,15 @@ else
             <MudTh>@Localizer["Actions"]</MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd>
-                <MudText Style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px;">
+            <MudTd DataLabel="@Localizer["Tournament"]">
+                <MudText Class="text-ellipsis">
                     @context.Name
                 </MudText>
             </MudTd>
-            <MudTd>
+            <MudTd DataLabel="@Localizer["Image"]">
                 <MudImage Src="@context.ImageFull" Width="80" />
             </MudTd>
-            <MudTd>
+            <MudTd DataLabel="@Localizer["IsActive"]">
                 @if (context.IsActive)
                 {
                     <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" />
@@ -46,21 +46,22 @@ else
                     <MudIcon Icon="@Icons.Material.Filled.Cancel" Color="Color.Error" />
                 }
             </MudTd>
-            <MudTd>
-                <MudText Style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 340px;">
+            <MudTd DataLabel="@Localizer["Remarks"]">
+                <MudText Class="text-ellipsis">
                     @context.Remarks
                 </MudText>
             </MudTd>
-            <MudTd>
-                <MudTooltip Text="@Localizer["Teams"]">
+            <MudTd DataLabel="@Localizer["Actions"]">
+                <div class="row-actions">
+                    <MudTooltip Text="@Localizer["Teams"]">
                     <MudButton Variant="Variant.Filled" EndIcon="@Icons.Material.Filled.SportsSoccer" Color="Color.Primary"
-                               OnClick="@(() => TeamsAction(@context))" style="width: 100px;">
+                               OnClick="@(() => TeamsAction(@context))">
                         @context.TeamsCount
                     </MudButton>
                 </MudTooltip>
                 <MudTooltip Text="@Localizer["Matches"]">
                     <MudButton Variant="Variant.Filled" EndIcon="@Icons.Material.Filled.Sports" Color="Color.Success"
-                               OnClick="@(() => MatchesAction(@context))" style="width: 100px;">
+                               OnClick="@(() => MatchesAction(@context))">
                         @context.MatchesCount
                     </MudButton>
                 </MudTooltip>
@@ -76,6 +77,7 @@ else
                         <MudIcon Icon="@Icons.Material.Filled.Delete" />
                     </MudButton>
                 </MudTooltip>
+                </div>
             </MudTd>
         </RowTemplate>
         <NoRecordsContent>

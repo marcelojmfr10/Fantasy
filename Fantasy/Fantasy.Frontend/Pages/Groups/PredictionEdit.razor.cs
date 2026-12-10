@@ -31,7 +31,7 @@ public partial class PredictionEdit
                 var messageError = await responseHttp.GetErrorMessageAsync();
                 Snackbar.Add(messageError, Severity.Error);
             }
-            NavigationManager.NavigateTo($"groups/details/{predictionDTO!.GroupId}/false");
+            NavigationManager.NavigateTo("groups");
         }
         else
         {

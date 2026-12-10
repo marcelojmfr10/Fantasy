@@ -1,0 +1,17 @@
+<div class="match-card">
+    <div class="match-card__team">
+        <img loading="lazy" alt="" src="@Match.Local.ImageFull" />
+        <MudText Typo="Typo.body2">@Match.Local.Name</MudText>
+    </div>
+    <div class="match-card__score">@(GoalsLocal?.ToString() ?? "-") : @(GoalsVisitor?.ToString() ?? "-")</div>
+    <div class="match-card__team">
+        <img loading="lazy" alt="" src="@Match.Visitor.ImageFull" />
+        <MudText Typo="Typo.body2">@Match.Visitor.Name</MudText>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Fantasy.Shared.Entities.Match Match { get; set; } = null!;
+    [Parameter] public int? GoalsLocal { get; set; }
+    [Parameter] public int? GoalsVisitor { get; set; }
+}

@@ -8,7 +8,7 @@ namespace Fantasy.Frontend.Layout;
 public partial class MainLayout
 {
     private bool _drawerOpen = true;
-    private string _icon = Icons.Material.Filled.DarkMode;
+    private string _icon = Icons.Material.Filled.LightMode;
 
     private bool _darkMode { get; set; } = true;
 

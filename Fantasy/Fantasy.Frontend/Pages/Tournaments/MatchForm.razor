@@ -26,35 +26,35 @@
                          title="@(MatchDTO.IsActive? @Localizer["Deactivate"] : @Localizer["Activate"])" />
     <span>@isActiveMessage</span>
 
-    <div style="display: flex; align-items: center; justify-content: center; margin-top: 30px; margin-bottom: 30px;">
-        <div class="mb-2" style="margin-right: 10px;">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.Center" Spacing="2" Class="my-4">
+        <div>
             @if (selectedLocal.Id != 0)
             {
                 @if (selectedLocal.IsImageSquare)
                 {
-                    <MudImage Src="@imageUrlLocal" Width="120" Height="120" />
+                    <MudImage Src="@imageUrlLocal" Width="80" Height="80" ObjectFit="ObjectFit.Contain" />
                 }
                 else
                 {
-                    <MudImage Src="@imageUrlLocal" Width="120" Height="80" />
+                    <MudImage Src="@imageUrlLocal" Width="80" Height="54" ObjectFit="ObjectFit.Contain" />
                 }
             }
         </div>
-        <MudText Typo="Typo.h3" Align="Align.Center" Class="mx-2">Vs</MudText>
-        <div class="mb-2" style="margin-left: 10px;">
+        <MudText Typo="Typo.h5" Align="Align.Center">Vs</MudText>
+        <div>
             @if (selectedVisitor.Id != 0)
             {
                 @if (selectedVisitor.IsImageSquare)
                 {
-                    <MudImage Src="@imageUrlVisitor" Width="120" Height="120" />
+                    <MudImage Src="@imageUrlVisitor" Width="80" Height="80" ObjectFit="ObjectFit.Contain" />
                 }
                 else
                 {
-                    <MudImage Src="@imageUrlVisitor" Width="120" Height="80" />
+                    <MudImage Src="@imageUrlVisitor" Width="80" Height="54" ObjectFit="ObjectFit.Contain" />
                 }
             }
         </div>
-    </div>
+    </MudStack>
 
     <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack" Color="Color.Info" OnClick="ReturnAction">
         @Localizer["Return"]

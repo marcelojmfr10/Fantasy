@@ -14,9 +14,9 @@ public partial class Predictions
 {
     private List<Prediction>? predictions;
     private MudTable<Prediction> table = new();
-    private readonly int[] pageSizeOptions = { 10, 25, 50, int.MaxValue };
+    private readonly int[] pageSizeOptions = { 10, 25, 50, 100 };
     private int totalRecords = 0;
-    private bool loading;
+    private bool loading = true;
     private const string baseUrlMatch = "api/predictions";
     private string infoFormat = "{first_item}-{last_item} de {all_items}";
     private bool userEnabledForGroup;
@@ -35,10 +35,8 @@ public partial class Predictions
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadAsync();
         await LoadUserNameAsync();
-        await CheckUserEnabledAsync();
-
+        await Task.WhenAll(LoadAsync(), CheckUserEnabledAsync());
     }
 
     private async Task CheckUserEnabledAsync()
@@ -52,9 +50,9 @@ public partial class Predictions
                 var messageError = await responseHttp.GetErrorMessageAsync();
                 Snackbar.Add(messageError, Severity.Error);
             }
+            return;
         }
-        var userGroup = responseHttp.Response;
-        userEnabledForGroup = userGroup!.IsActive;
+        userEnabledForGroup = responseHttp.Response?.IsActive ?? false;
     }
 
     private async Task LoadUserNameAsync()
@@ -75,18 +73,17 @@ public partial class Predictions
 
     private async Task<bool> LoadTotalRecords()
     {
-        loading = true;
-
         var url = $"{baseUrlMatch}/totalRecordsPaginated/?id={GroupId}";
         if (!string.IsNullOrWhiteSpace(Filter))
         {
-            url += $"&filter={Filter}";
+            url += $"&filter={Uri.EscapeDataString(Filter)}";
         }
         var responseHttp = await Repository.GetAsync<int>(url);
         if (responseHttp.Error)
         {
             var message = await responseHttp.GetErrorMessageAsync();
             Snackbar.Add(Localizer[message!], Severity.Error);
+            loading = false;
             return false;
         }
         totalRecords = responseHttp.Response;
@@ -102,7 +99,7 @@ public partial class Predictions
 
         if (!string.IsNullOrWhiteSpace(Filter))
         {
-            url += $"&filter={Filter}";
+            url += $"&filter={Uri.EscapeDataString(Filter)}";
         }
 
         var responseHttp = await Repository.GetAsync<List<Prediction>>(url);
@@ -127,6 +124,7 @@ public partial class Predictions
     {
         Filter = value;
         await LoadAsync();
+        table.NavigateTo(0);
         await table.ReloadServerData();
     }
 

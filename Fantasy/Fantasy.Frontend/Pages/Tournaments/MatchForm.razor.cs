@@ -40,9 +40,8 @@ public partial class MatchForm
         editContext = new(MatchDTO);
     }
 
-    protected override async Task OnParametersSetAsync()
+    protected override async Task OnInitializedAsync()
     {
-        base.OnParametersSet();
         await LoadMatchesAsync();
         isActiveMessage = MatchDTO.IsActive ? Localizer["MatchActive"] : Localizer["MatchInactive"];
         if (MatchDTO.Id != 0)

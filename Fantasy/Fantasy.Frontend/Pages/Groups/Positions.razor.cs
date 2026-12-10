@@ -13,9 +13,9 @@ public partial class Positions
 {
     private List<PositionDTO>? positions;
     private MudTable<PositionDTO> table = new();
-    private readonly int[] pageSizeOptions = { 10, 25, 50, int.MaxValue };
+    private readonly int[] pageSizeOptions = { 10, 25, 50, 100 };
     private int totalRecords = 0;
-    private bool loading;
+    private bool loading = true;
     private const string baseUrlMatch = "api/predictions";
     private string infoFormat = "{first_item}-{last_item} de {all_items}";
 
@@ -41,18 +41,17 @@ public partial class Positions
 
     private async Task<bool> LoadTotalRecords()
     {
-        loading = true;
-
         var url = $"{baseUrlMatch}/totalRecordsForPositionsPaginated/?id={GroupId}";
         if (!string.IsNullOrWhiteSpace(Filter))
         {
-            url += $"&filter={Filter}";
+            url += $"&filter={Uri.EscapeDataString(Filter)}";
         }
         var responseHttp = await Repository.GetAsync<int>(url);
         if (responseHttp.Error)
         {
             var message = await responseHttp.GetErrorMessageAsync();
             Snackbar.Add(Localizer[message], Severity.Error);
+            loading = false;
             return false;
         }
         totalRecords = responseHttp.Response;
@@ -68,7 +67,7 @@ public partial class Positions
 
         if (!string.IsNullOrWhiteSpace(Filter))
         {
-            url += $"&filter={Filter}";
+            url += $"&filter={Uri.EscapeDataString(Filter)}";
         }
 
         var responseHttp = await Repository.GetAsync<List<PositionDTO>>(url);
@@ -93,6 +92,7 @@ public partial class Positions
     {
         Filter = value;
         await LoadAsync();
+        table.NavigateTo(0);
         await table.ReloadServerData();
     }
 

@@ -21,8 +21,8 @@ public partial class GroupDetails
 
     protected override async Task OnParametersSetAsync()
     {
-        await LoadGroupAsync();
         await CheckPredictionsForAllMatchesAsync();
+        await LoadGroupAsync();
     }
 
     private async Task CheckPredictionsForAllMatchesAsync()

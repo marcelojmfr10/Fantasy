@@ -17,9 +17,9 @@ public partial class TournamentTeams
     private List<TournamentTeam>? tournamentTeams;
 
     private MudTable<TournamentTeam> table = new();
-    private readonly int[] pageSizeOptions = { 10, 25, 50, int.MaxValue };
+    private readonly int[] pageSizeOptions = { 10, 25, 50, 100 };
     private int totalRecords = 0;
-    private bool loading;
+    private bool loading = true;
     private const string baseUrlTournament = "api/tournaments";
     private const string baseUrlTournamentTeam = "api/tournamentTeams";
     private string infoFormat = "{first_item}-{last_item} de {all_items}";
@@ -65,7 +65,6 @@ public partial class TournamentTeams
 
     private async Task<bool> LoadTotalRecords()
     {
-        loading = true;
         if (tournament is null)
         {
             var ok = await LoadTournamentAsync();
@@ -79,13 +78,14 @@ public partial class TournamentTeams
         var url = $"{baseUrlTournamentTeam}/totalRecordsPaginated/?id={TournamentId}";
         if (!string.IsNullOrWhiteSpace(Filter))
         {
-            url += $"&filter={Filter}";
+            url += $"&filter={Uri.EscapeDataString(Filter)}";
         }
         var responseHttp = await Repository.GetAsync<int>(url);
         if (responseHttp.Error)
         {
             var message = await responseHttp.GetErrorMessageAsync();
             Snackbar.Add(Localizer[message!], Severity.Error);
+            loading = false;
             return false;
         }
         totalRecords = responseHttp.Response;
@@ -101,7 +101,7 @@ public partial class TournamentTeams
 
         if (!string.IsNullOrWhiteSpace(Filter))
         {
-            url += $"&filter={Filter}";
+            url += $"&filter={Uri.EscapeDataString(Filter)}";
         }
 
         var responseHttp = await Repository.GetAsync<List<TournamentTeam>>(url);
@@ -126,6 +126,7 @@ public partial class TournamentTeams
     {
         Filter = value;
         await LoadAsync();
+        table.NavigateTo(0);
         await table.ReloadServerData();
     }
 

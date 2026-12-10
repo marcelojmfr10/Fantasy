@@ -10,7 +10,7 @@ else
     <MudTable Items="@tournamentTeams" @ref="table" ServerData="LoadListAsync" Dense="true" Hover="true" Striped="true" FixedHeader="true"
               FixedFooter="true">
         <ToolBarContent>
-            <MudImage Src="@tournament!.ImageFull" Width="80" Height="80" />
+            <MudImage Src="@tournament!.ImageFull" Width="48" Height="48" ObjectFit="ObjectFit.Contain" />
             <MudText Typo="Typo.h6" Class="mr-4">@tournament?.Name</MudText>
             <MudButton Variant="Variant.Outlined" Class="mr-4" StartIcon="@Icons.Material.Filled.ArrowBack" Color="Color.Tertiary" OnClick="ReturnAction">
                 @Localizer["Return"]
@@ -27,8 +27,8 @@ else
             <MudTh>@Localizer["Actions"]</MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd>@context.Team.Name</MudTd>
-            <MudTd style="text-align:center; vertical-align:middle;">
+            <MudTd DataLabel="@Localizer["Team"]">@context.Team.Name</MudTd>
+            <MudTd DataLabel="@Localizer["Image"]" style="text-align:center; vertical-align:middle;">
                 @if (context.Team.IsImageSquare)
                 {
                     <MudImage Src="@context.Team.ImageFull" Width="60" Height="60" />
@@ -38,7 +38,7 @@ else
                     <MudImage Src="@context.Team.ImageFull" Width="90" Height="60" />
                 }
             </MudTd>
-            <MudTd>
+            <MudTd DataLabel="@Localizer["Actions"]">
                 <MudTooltip Text="@Localizer["Delete"]">
                     <MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="@(() => DeleteAsync(@context))">
                         <MudIcon Icon="@Icons.Material.Filled.Delete" />

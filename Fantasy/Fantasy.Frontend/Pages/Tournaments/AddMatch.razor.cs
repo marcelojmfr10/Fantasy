@@ -19,9 +19,8 @@ public partial class AddMatch
 
     [Parameter] public int Id { get; set; }
 
-    protected override void OnParametersSet()
+    protected override void OnInitialized()
     {
-        base.OnParametersSet();
         matchDTO = new MatchDTO
         {
             IsActive = true,

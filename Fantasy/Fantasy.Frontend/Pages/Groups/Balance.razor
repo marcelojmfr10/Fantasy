@@ -27,27 +27,22 @@ else
             <MudTh>@Localizer["Points"]</MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd>
-                <MudText Typo="Typo.body1" Align="Align.Center">@context.Match.Local.Name</MudText>
+            <MudTd Class="d-sm-none">
+                <div class="mobile-row">
+                    <MatchScore Match="context.Match" GoalsLocal="context.Match.GoalsLocal" GoalsVisitor="context.Match.GoalsVisitor" />
+                    <MudStack Row="true" Justify="Justify.SpaceAround" Style="width:100%">
+                        <MudText Typo="Typo.body2">@Localizer["PredictedScore"]: <b>@context.GoalsLocal - @context.GoalsVisitor</b></MudText>
+                        <MudText Typo="Typo.body2">@Localizer["Points"]: <b>@context.Points</b></MudText>
+                    </MudStack>
+                </div>
             </MudTd>
-            <MudTd>
-                <MudText Typo="Typo.body1" Align="Align.Center">@context.Match.Visitor.Name</MudText>
-            </MudTd>
-            <MudTd>
-                <MudImage Src="@context.Match.Local.ImageFull" Width="60" Height="40" />
-            </MudTd>
-            <MudTd>
-                <MudImage Src="@context.Match.Visitor.ImageFull" Width="60" Height="40" />
-            </MudTd>
-            <MudTd>
-                <MudText Typo="Typo.h5" Align="Align.Center">@context.Match.GoalsLocal - @context.Match.GoalsVisitor</MudText>
-            </MudTd>
-            <MudTd>
-                <MudText Typo="Typo.h5" Align="Align.Center">@context.GoalsLocal - @context.GoalsVisitor</MudText>
-            </MudTd>
-            <MudTd>
-                <MudText Typo="Typo.h5" Align="Align.Center">@context.Points</MudText>
-            </MudTd>
+            <MudTd Class="d-none d-sm-table-cell">@context.Match.Local.Name</MudTd>
+            <MudTd Class="d-none d-sm-table-cell">@context.Match.Visitor.Name</MudTd>
+            <MudTd Class="d-none d-sm-table-cell"><img loading="lazy" alt="" width="60" height="40" style="object-fit:contain" src="@context.Match.Local.ImageFull" /></MudTd>
+            <MudTd Class="d-none d-sm-table-cell"><img loading="lazy" alt="" width="60" height="40" style="object-fit:contain" src="@context.Match.Visitor.ImageFull" /></MudTd>
+            <MudTd Class="d-none d-sm-table-cell"><MudText Typo="Typo.h6" Align="Align.Center">@context.Match.GoalsLocal - @context.Match.GoalsVisitor</MudText></MudTd>
+            <MudTd Class="d-none d-sm-table-cell"><MudText Typo="Typo.h6" Align="Align.Center">@context.GoalsLocal - @context.GoalsVisitor</MudText></MudTd>
+            <MudTd Class="d-none d-sm-table-cell"><MudText Typo="Typo.h6" Align="Align.Center">@context.Points</MudText></MudTd>
         </RowTemplate>
         <NoRecordsContent>
             <MudText>@Localizer["NoRecords"]</MudText>

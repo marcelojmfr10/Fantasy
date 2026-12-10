@@ -19,23 +19,30 @@ else
             <MudTh>@Localizer["Points"]</MudTh>
             @if (!IsAnonymouns)
             {
-                <MudTh style="width: 170px;">@Localizer["Actions"]</MudTh>
+                <MudTh>@Localizer["Actions"]</MudTh>
             }
         </HeaderContent>
         <RowTemplate>
-            <MudTd>
-                <MudImage Src="@context.User.PhotoFull" Width="80" Height="80" Style="border-radius: 50%;" />
+            <MudTd Class="d-sm-none">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Style="width:100%">
+                    <img class="avatar-img" loading="lazy" alt="" src="@context.User.PhotoFull" />
+                    <MudText Typo="Typo.body1" Class="flex-grow-1">@context.User.FullName</MudText>
+                    <MudText Typo="Typo.h6">@context.Points</MudText>
+                    @if (!IsAnonymouns)
+                    {
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility" Color="Color.Info" OnClick="@(() => WatchBalanceAsync(context))" />
+                    }
+                </MudStack>
             </MudTd>
-            <MudTd>
-                <MudText Typo="Typo.h5" Align="Align.Center">@context.User.FullName</MudText>
+            <MudTd Class="d-none d-sm-table-cell">
+                <img class="avatar-img" loading="lazy" alt="" src="@context.User.PhotoFull" />
             </MudTd>
-            <MudTd>
-                <MudText Typo="Typo.h5" Align="Align.Center">@context.Points</MudText>
-            </MudTd>
+            <MudTd Class="d-none d-sm-table-cell">@context.User.FullName</MudTd>
+            <MudTd Class="d-none d-sm-table-cell"><MudText Typo="Typo.h6">@context.Points</MudText></MudTd>
             @if (!IsAnonymouns)
             {
-                <MudTd>
-                    <MudButton Variant="Variant.Filled" EndIcon="@Icons.Material.Filled.Visibility" Color="Color.Info" OnClick=@(() => WatchBalanceAsync(@context))>
+                <MudTd Class="d-none d-sm-table-cell">
+                    <MudButton Variant="Variant.Filled" EndIcon="@Icons.Material.Filled.Visibility" Color="Color.Info" OnClick="@(() => WatchBalanceAsync(context))">
                         @Localizer["Watch"] @Localizer["PredictionsBalance"]
                     </MudButton>
                 </MudTd>

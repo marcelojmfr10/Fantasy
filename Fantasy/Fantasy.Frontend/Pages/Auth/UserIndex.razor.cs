@@ -14,9 +14,9 @@ public partial class UserIndex
     public List<User>? Users { get; set; }
 
     private MudTable<User> table = new();
-    private readonly int[] pageSizeOptions = { 10, 25, 50, int.MaxValue };
+    private readonly int[] pageSizeOptions = { 10, 25, 50, 100 };
     private int totalRecords = 0;
-    private bool loading;
+    private bool loading = true;
     private string baseUrl = "api/accounts";
     private string infoFormat = "{first_item}-{last_item} => {all_items}";
 
@@ -38,17 +38,17 @@ public partial class UserIndex
 
     private async Task<bool> LoadTotalRecords()
     {
-        loading = true;
         var url = $"{baseUrl}/totalRecordsPaginated";
         if (!string.IsNullOrWhiteSpace(Filter))
         {
-            url += $"?filter={Filter}";
+            url += $"?filter={Uri.EscapeDataString(Filter)}";
         }
         var responseHttp = await Repository.GetAsync<int>(url);
         if (responseHttp.Error)
         {
             var message = await responseHttp.GetErrorMessageAsync();
             Snackbar.Add(Localizer[message!], Severity.Error);
+            loading = false;
             return false;
         }
         totalRecords = responseHttp.Response;
@@ -64,7 +64,7 @@ public partial class UserIndex
 
         if (!string.IsNullOrWhiteSpace(Filter))
         {
-            url += $"&filter={Filter}";
+            url += $"&filter={Uri.EscapeDataString(Filter)}";
         }
 
         var responseHttp = await Repository.GetAsync<List<User>>(url);
@@ -89,6 +89,7 @@ public partial class UserIndex
     {
         Filter = value;
         await LoadAsync();
+        table.NavigateTo(0);
         await table.ReloadServerData();
     }
 }

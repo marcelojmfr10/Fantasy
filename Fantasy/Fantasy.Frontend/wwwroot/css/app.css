@@ -95,9 +95,110 @@ a, .btn-link {
 }
 
     .loading-progress-text:after {
-        content: var(--blazor-load-percentage-text, "Loading");
+        content: var(--blazor-load-percentage-text, "Cargando");
     }
 
 code {
     color: #c02d76;
+}
+
+/* ---- Responsive ---- */
+.mud-table-toolbar {
+    height: auto !important;
+    min-height: 64px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+.toolbar-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+/* Celda única que reemplaza a las columnas en teléfonos */
+.mobile-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.match-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    text-align: center;
+}
+
+.match-card__team {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-wrap: anywhere;
+}
+
+.match-card__team img {
+    width: 56px;
+    height: 40px;
+    object-fit: contain;
+}
+
+.match-card__score {
+    font-size: 1.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.avatar-img {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.score-input {
+    flex: 0 0 5.5rem !important;
+    width: 5.5rem;
+}
+
+.score-input .mud-input input.mud-input-root {
+    text-align: center;
+    font-size: 2rem;
+    height: 1.5em;
+}
+
+.text-ellipsis {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: min(340px, 60vw);
+}
+
+@media (min-width: 600px) {
+    .row-actions {
+        justify-content: flex-start;
+        min-width: 13rem;
+    }
+}
+
+@media (max-width: 599.98px) {
+    .mud-dialog {
+        width: calc(100% - 16px) !important;
+        max-width: calc(100% - 16px) !important;
+        margin: 8px !important;
+    }
 }
