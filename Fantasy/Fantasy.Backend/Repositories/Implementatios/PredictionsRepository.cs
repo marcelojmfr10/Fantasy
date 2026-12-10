@@ -175,11 +175,12 @@ public class PredictionsRepository : GenericRepository<Prediction>, IPredictions
         };
     }
 
-    public async Task<ActionResponse<Prediction>> UpdateAsync(PredictionDTO predictionDTO)
+    public async Task<ActionResponse<Prediction>> UpdateAsync(PredictionDTO predictionDTO, string email)
     {
+        // Solo el dueño puede editar: un pronóstico ajeno se trata como inexistente.
         var currentPrediction = await _context.Predictions
             .Include(x => x.Match)
-            .FirstOrDefaultAsync(x => x.Id == predictionDTO.Id);
+            .FirstOrDefaultAsync(x => x.Id == predictionDTO.Id && x.User.Email == email);
 
         if (currentPrediction == null)
         {

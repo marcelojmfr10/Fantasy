@@ -13,7 +13,7 @@ public interface IPredictionsRepository
     Task<ActionResponse<IEnumerable<PositionDTO>>> GetPositionsAsync(PaginationDTO pagination);
     Task<ActionResponse<int>> GetTotalRecordsForPositionsAsync(PaginationDTO pagination);
     Task<ActionResponse<Prediction>> AddAsync(PredictionDTO predictionDTO);
-    Task<ActionResponse<Prediction>> UpdateAsync(PredictionDTO predictionDTO);
+    Task<ActionResponse<Prediction>> UpdateAsync(PredictionDTO predictionDTO, string email);
     Task<ActionResponse<Prediction>> GetAsync(int id);
     Task<ActionResponse<IEnumerable<Prediction>>> GetAsync(PaginationDTO pagination);
     Task<ActionResponse<int>> GetTotalRecordsAsync(PaginationDTO pagination);

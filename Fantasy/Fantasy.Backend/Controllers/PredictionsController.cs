@@ -1,4 +1,5 @@
-﻿using Fantasy.Backend.UnitsOfWork.Interfaces;
+﻿using Fantasy.Backend.Helpers;
+using Fantasy.Backend.UnitsOfWork.Interfaces;
 using Fantasy.Shared.DTOs;
 using Fantasy.Shared.Entities;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Fantasy.Backend.Controllers;
 
 [ApiController]
+[AdminWrites]
 [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 [Route("api/[controller]")]
 public class PredictionsController : GenericController<Prediction>
@@ -65,10 +67,11 @@ public class PredictionsController : GenericController<Prediction>
         return BadRequest(action.Message);
     }
 
+    [OwnerWrite]
     [HttpPut("full")]
     public async Task<IActionResult> PutAsync(PredictionDTO predictionDTO)
     {
-        var action = await _predictionsUnitOfWork.UpdateAsync(predictionDTO);
+        var action = await _predictionsUnitOfWork.UpdateAsync(predictionDTO, User.Identity!.Name!);
         if (action.WasSuccess)
         {
             return Ok(action.Result);
