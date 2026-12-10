@@ -19,6 +19,7 @@ public class TournamentTeamsRepository : GenericRepository<TournamentTeam>, ITou
     public override async Task<ActionResponse<IEnumerable<TournamentTeam>>> GetAsync(PaginationDTO pagination)
     {
         var queryable = _context.TournamentTeams
+            .AsNoTracking()
             .Include(x => x.Team)
             .AsQueryable();
 
@@ -26,7 +27,7 @@ public class TournamentTeamsRepository : GenericRepository<TournamentTeam>, ITou
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Team.Name.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.Team.Name.Contains(pagination.Filter));
         }
 
         return new ActionResponse<IEnumerable<TournamentTeam>>
@@ -98,6 +99,7 @@ public class TournamentTeamsRepository : GenericRepository<TournamentTeam>, ITou
     public async Task<IEnumerable<TournamentTeam>> GetComboAsync(int tournamentId)
     {
         return await _context.TournamentTeams
+            .AsNoTracking()
             .Include(x => x.Team)
             .Where(x => x.TournamentId == tournamentId)
             .OrderBy(x => x.Team.Name)
@@ -111,7 +113,7 @@ public class TournamentTeamsRepository : GenericRepository<TournamentTeam>, ITou
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Team.Name.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.Team.Name.Contains(pagination.Filter));
         }
 
         double count = await queryable.CountAsync();

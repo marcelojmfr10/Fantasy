@@ -66,6 +66,7 @@ public class TournamentsRepository : GenericRepository<Tournament>, ITournaments
     public async Task<IEnumerable<Tournament>> GetComboAsync()
     {
         return await _context.Tournaments
+            .AsNoTracking()
             .Where(x => x.IsActive)
             .OrderBy(x => x.Name)
             .ToListAsync();
@@ -73,14 +74,11 @@ public class TournamentsRepository : GenericRepository<Tournament>, ITournaments
 
     public override async Task<ActionResponse<IEnumerable<Tournament>>> GetAsync(PaginationDTO pagination)
     {
-        var queryable = _context.Tournaments
-            .Include(x => x.Matches!)
-            .Include(x => x.TournamentTeams)
-            .AsQueryable();
+        var queryable = _context.Tournaments.AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Name.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.Name.Contains(pagination.Filter));
         }
 
         return new ActionResponse<IEnumerable<Tournament>>
@@ -89,6 +87,18 @@ public class TournamentsRepository : GenericRepository<Tournament>, ITournaments
             Result = await queryable
                 .OrderBy(x => x.Name)
                 .Paginate(pagination)
+                .Select(x => new Tournament
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    Image = x.Image,
+                    IsActive = x.IsActive,
+                    Remarks = x.Remarks,
+                    // Solo Ids: se usan para MatchesCount y TeamsCount.
+                    Matches = x.Matches!.Select(m => new Match { Id = m.Id }).ToList(),
+                    TournamentTeams = x.TournamentTeams!.Select(t => new TournamentTeam { Id = t.Id }).ToList()
+                })
+                .AsSplitQuery()
                 .ToListAsync()
         };
     }
@@ -96,6 +106,7 @@ public class TournamentsRepository : GenericRepository<Tournament>, ITournaments
     public override async Task<ActionResponse<Tournament>> GetAsync(int id)
     {
         var tournament = await _context.Tournaments
+             .AsNoTracking()
              .Include(x => x.TournamentTeams!)
              .ThenInclude(x => x.Team)
              .FirstOrDefaultAsync(c => c.Id == id);
@@ -122,7 +133,7 @@ public class TournamentsRepository : GenericRepository<Tournament>, ITournaments
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Name.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.Name.Contains(pagination.Filter));
         }
 
         double count = await queryable.CountAsync();

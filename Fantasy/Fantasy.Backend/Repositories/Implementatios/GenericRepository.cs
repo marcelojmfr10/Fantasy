@@ -95,7 +95,7 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
         return new ActionResponse<IEnumerable<T>>
         {
             WasSuccess = true,
-            Result = await _entity.ToListAsync()
+            Result = await _entity.AsNoTracking().ToListAsync()
         };
     }
 
@@ -141,7 +141,8 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
 
     public virtual async Task<ActionResponse<IEnumerable<T>>> GetAsync(PaginationDTO pagination)
     {
-        var queryable = _entity.AsQueryable();
+        // Sin un orden explícito la paginación no es determinista.
+        var queryable = _entity.AsNoTracking().OrderBy(x => EF.Property<int>(x, "Id"));
 
         return new ActionResponse<IEnumerable<T>>
         {

@@ -2,11 +2,22 @@
 using Fantasy.Shared.Resources;
 using Microsoft.AspNetCore.Identity;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Fantasy.Shared.Entities;
 
 public class User : IdentityUser
 {
+    // Nunca deben salir en las respuestas de la API.
+    [JsonIgnore]
+    public override string? PasswordHash { get; set; }
+
+    [JsonIgnore]
+    public override string? SecurityStamp { get; set; }
+
+    [JsonIgnore]
+    public override string? ConcurrencyStamp { get; set; }
+
     [Display(Name = "FirstName", ResourceType = typeof(Literals))]
     [MaxLength(50, ErrorMessageResourceName = "MaxLength", ErrorMessageResourceType = typeof(Literals))]
     [Required(ErrorMessageResourceName = "RequiredField", ErrorMessageResourceType = typeof(Literals))]

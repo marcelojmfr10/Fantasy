@@ -3,7 +3,6 @@ using Fantasy.Backend.Helpers;
 using Fantasy.Backend.Repositories.Interfaces;
 using Fantasy.Shared.DTOs;
 using Fantasy.Shared.Entities;
-using Fantasy.Shared.Enums;
 using Fantasy.Shared.Responses;
 using Microsoft.EntityFrameworkCore;
 
@@ -86,8 +85,8 @@ public class MatchesRepository : GenericRepository<Match>, IMatchesRepository
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Local.Name.ToLower().Contains(pagination.Filter.ToLower()) ||
-                                             x.Visitor.Name.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.Local.Name.Contains(pagination.Filter) ||
+                                             x.Visitor.Name.Contains(pagination.Filter));
         }
 
         double count = await queryable.CountAsync();
@@ -101,6 +100,7 @@ public class MatchesRepository : GenericRepository<Match>, IMatchesRepository
     public override async Task<ActionResponse<IEnumerable<Match>>> GetAsync(PaginationDTO pagination)
     {
         var queryable = _context.Matches
+            .AsNoTracking()
             .Include(x => x.Tournament)
             .Include(x => x.Local)
             .Include(x => x.Visitor)
@@ -110,8 +110,8 @@ public class MatchesRepository : GenericRepository<Match>, IMatchesRepository
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Local.Name.ToLower().Contains(pagination.Filter.ToLower()) ||
-                                             x.Visitor.Name.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.Local.Name.Contains(pagination.Filter) ||
+                                             x.Visitor.Name.Contains(pagination.Filter));
         }
 
         return new ActionResponse<IEnumerable<Match>>
@@ -128,6 +128,7 @@ public class MatchesRepository : GenericRepository<Match>, IMatchesRepository
     public override async Task<ActionResponse<Match>> GetAsync(int id)
     {
         var team = await _context.Matches
+             .AsNoTracking()
              .Include(x => x.Tournament)
              .Include(x => x.Local)
              .Include(x => x.Visitor)
@@ -198,14 +199,27 @@ public class MatchesRepository : GenericRepository<Match>, IMatchesRepository
         currentMatch.Date = matchDTO.Date;
         currentMatch.IsActive = matchDTO.IsActive;
 
-        _context.Update(currentMatch);
+        var isFinished = currentMatch.GoalsLocal != null && currentMatch.GoalsVisitor != null;
+        if (isFinished)
+        {
+            currentMatch.IsClosed = true;
+        }
+
         try
         {
-            await _context.SaveChangesAsync();
-            if (currentMatch.GoalsLocal != null && currentMatch.GoalsVisitor != null)
+            // Partido y puntos en una sola transacción (compatible con EnableRetryOnFailure).
+            await _context.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
             {
-                await CloseMatchAsync(currentMatch);
-            }
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+                await _context.SaveChangesAsync(acceptAllChangesOnSuccess: false);
+                if (isFinished)
+                {
+                    await UpdatePointsAsync(currentMatch);
+                }
+                await transaction.CommitAsync();
+                _context.ChangeTracker.AcceptAllChanges();
+            });
+
             return new ActionResponse<Match>
             {
                 WasSuccess = true,
@@ -222,46 +236,16 @@ public class MatchesRepository : GenericRepository<Match>, IMatchesRepository
         }
     }
 
-    public async Task CloseMatchAsync(Match match)
+    // 10 puntos por marcador exacto, 0 en cualquier otro caso. Un solo UPDATE.
+    private Task<int> UpdatePointsAsync(Match match)
     {
-        match.IsClosed = true;
-        _context.Update(match);
+        var goalsLocal = match.GoalsLocal;
+        var goalsVisitor = match.GoalsVisitor;
 
-        var predictions = await _context.Predictions
+        return _context.Predictions
             .Where(x => x.MatchId == match.Id)
-            .ToListAsync();
-
-        foreach (var prediction in predictions)
-        {
-            var points = CalculatePoints(match, prediction);
-            prediction.Points = points;
-            _context.Update(prediction);
-        }
-        await _context.SaveChangesAsync();
-    }
-
-    public int CalculatePoints(Match match, Prediction prediction)
-    {
-        int points = 0;
-        if (prediction.GoalsLocal == null || prediction.GoalsVisitor == null)
-        {
-            return points;
-        }
-
-        var matchStatus = GetMatchStatus(match.GoalsLocal!.Value, match.GoalsVisitor!.Value);
-        var predictionStatus = GetMatchStatus(prediction.GoalsLocal!.Value, prediction.GoalsVisitor!.Value);
-        //if (matchStatus == predictionStatus) points += 5;
-        if (match.GoalsLocal == prediction.GoalsLocal && match.GoalsVisitor == prediction.GoalsVisitor) points += 10;
-        //if (match.GoalsVisitor == prediction.GoalsVisitor) points += 2;
-        //if (Math.Abs((decimal)match.GoalsLocal! - (decimal)match.GoalsVisitor!) == Math.Abs((decimal)prediction.GoalsLocal! - (decimal)prediction.GoalsVisitor!)) points++;
-        //if (match.DoublePoints) points *= 2;
-        return points;
-    }
-
-    public MatchStatus GetMatchStatus(int goalsLocal, int goalsVisitor)
-    {
-        if (goalsLocal > goalsVisitor) return MatchStatus.LocalWin;
-        if (goalsLocal < goalsVisitor) return MatchStatus.VisitorWin;
-        return MatchStatus.Tie;
+            .ExecuteUpdateAsync(setters => setters.SetProperty(
+                x => x.Points,
+                x => x.GoalsLocal == goalsLocal && x.GoalsVisitor == goalsVisitor ? 10 : 0));
     }
 }

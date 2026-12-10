@@ -20,6 +20,7 @@ public class CountriesRepository : GenericRepository<Country>, ICountriesReposit
     public override async Task<ActionResponse<Country>> GetAsync(int id)
     {
         var country = await _context.Countries
+            .AsNoTracking()
             .Include(x => x.Teams)
             .FirstOrDefaultAsync(c => c.Id == id);
 
@@ -42,8 +43,15 @@ public class CountriesRepository : GenericRepository<Country>, ICountriesReposit
     public override async Task<ActionResponse<IEnumerable<Country>>> GetAsync()
     {
         var countries = await _context.Countries
-            .Include(x => x.Teams)
+            .AsNoTracking()
             .OrderBy(x => x.Name)
+                        .Select(x => new Country
+            {
+                Id = x.Id,
+                Name = x.Name,
+                Teams = x.Teams!.Select(t => new Team { Id = t.Id }).ToList()
+            })
+            .AsSplitQuery()
             .ToListAsync();
 
         return new ActionResponse<IEnumerable<Country>>
@@ -55,13 +63,11 @@ public class CountriesRepository : GenericRepository<Country>, ICountriesReposit
 
     public override async Task<ActionResponse<IEnumerable<Country>>> GetAsync(PaginationDTO pagination)
     {
-        var queryable = _context.Countries
-            .Include(x => x.Teams)
-            .AsQueryable();
+        var queryable = _context.Countries.AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Name.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.Name.Contains(pagination.Filter));
         }
 
         return new ActionResponse<IEnumerable<Country>>
@@ -70,13 +76,20 @@ public class CountriesRepository : GenericRepository<Country>, ICountriesReposit
             Result = await queryable
                 .OrderBy(x => x.Name)
                 .Paginate(pagination)
+                .Select(x => new Country
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    Teams = x.Teams!.Select(t => new Team { Id = t.Id }).ToList()
+                })
+                .AsSplitQuery()
                 .ToListAsync()
         };
     }
 
     public async Task<IEnumerable<Country>> GetComboAsync()
     {
-        return await _context.Countries.OrderBy(x => x.Name).ToListAsync();
+        return await _context.Countries.AsNoTracking().OrderBy(x => x.Name).ToListAsync();
     }
 
     public async Task<ActionResponse<int>> GetTotalRecordsAsync(PaginationDTO pagination)
@@ -85,7 +98,7 @@ public class CountriesRepository : GenericRepository<Country>, ICountriesReposit
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Name.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.Name.Contains(pagination.Filter));
         }
 
         double count = await queryable.CountAsync();

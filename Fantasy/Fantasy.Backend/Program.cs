@@ -1,4 +1,4 @@
-using Fantasy.Backend.Data;
+﻿using Fantasy.Backend.Data;
 using Fantasy.Backend.Helpers;
 using Fantasy.Backend.Repositories.Implementatios;
 using Fantasy.Backend.Repositories.Interfaces;
@@ -7,13 +7,11 @@ using Fantasy.Backend.UnitsOfWork.Interfaces;
 using Fantasy.Shared.Entities;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.WebSockets;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Text;
 using System.Text.Json.Serialization;
-using Microsoft.Extensions.Azure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -55,7 +53,15 @@ builder.Services.AddSwaggerGen(c =>
         });
 });
 
-builder.Services.AddDbContext<DataContext>(x => x.UseSqlServer("name=DatabaseConnection"));
+builder.Services.AddDbContextPool<DataContext>(x =>
+    x.UseSqlServer("name=DatabaseConnection", sql => sql.EnableRetryOnFailure()));
+builder.Services.AddResponseCompression(x => x.EnableForHttps = true);
+
+// Fuera de desarrollo no se registra cada sentencia SQL.
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning);
+}
 builder.Services.AddTransient<SeedDb>();
 builder.Services.AddScoped<IFileStorage, FileStorage>();
 
@@ -119,25 +125,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["jwtKey"]!)),
         ClockSkew = TimeSpan.Zero
     });
-builder.Services.AddAzureClients(clientBuilder =>
-{
-    clientBuilder.AddBlobServiceClient(builder.Configuration["ConnectionStrings:AzureStorage:blobServiceUri"]!).WithName("ConnectionStrings:AzureStorage");
-    clientBuilder.AddQueueServiceClient(builder.Configuration["ConnectionStrings:AzureStorage:queueServiceUri"]!).WithName("ConnectionStrings:AzureStorage");
-    clientBuilder.AddTableServiceClient(builder.Configuration["ConnectionStrings:AzureStorage:tableServiceUri"]!).WithName("ConnectionStrings:AzureStorage");
-});
-
-//builder.Services.AddCors(options =>
-//{
-//    options.AddPolicy("AllowFrontend",
-//         policy =>
-//         {
-//             policy
-//                 .WithOrigins("https://fantasyfrontend-f5e5bqh6bwb7bscx.centralus-01.azurewebsites.net")
-//                 .AllowAnyMethod()
-//                 .AllowAnyHeader()
-//                 .AllowCredentials();
-//         });
-//});
+// Orígenes permitidos (App Settings: AllowedOrigins__0, AllowedOrigins__1...).
+// Sin configurar se permite cualquier origen.
+var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>();
 
 var app = builder.Build();
 //SeedData(app);
@@ -157,15 +147,28 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseCors(x => x.AllowAnyMethod().AllowAnyHeader().SetIsOriginAllowed(origin => true).AllowCredentials());
-// 2. Usar CORS ANTES de los endpoints y la autorizaci�n
-//app.UseCors("AllowFrontend");   // <-- Importante: antes de UseAuthorization y UseEndpoints
+app.UseResponseCompression();
+
+app.UseCors(x =>
+{
+    x.AllowAnyMethod()
+        .AllowAnyHeader()
+        .AllowCredentials()
+        .SetPreflightMaxAge(TimeSpan.FromHours(1)); // evita un OPTIONS antes de cada petición
+
+    if (allowedOrigins is { Length: > 0 })
+    {
+        x.WithOrigins(allowedOrigins);
+    }
+    else
+    {
+        x.SetIsOriginAllowed(_ => true);
+    }
+});
 
 app.UseHttpsRedirection();
 
-//app.UseCors("AllowFrontend");
-
-//app.UseAuthentication();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
