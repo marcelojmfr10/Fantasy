@@ -22,6 +22,7 @@ public class TeamsRepository : GenericRepository<Team>, ITeamsRepository
     public override async Task<ActionResponse<IEnumerable<Team>>> GetAsync()
     {
         var teams = await _context.Teams
+            .AsNoTracking()
             .Include(x => x.Country)
             .OrderBy(x => x.Name)
             .ToListAsync();
@@ -36,6 +37,7 @@ public class TeamsRepository : GenericRepository<Team>, ITeamsRepository
     public override async Task<ActionResponse<Team>> GetAsync(int id)
     {
         var team = await _context.Teams
+             .AsNoTracking()
              .Include(x => x.Country)
              .FirstOrDefaultAsync(c => c.Id == id);
 
@@ -58,12 +60,13 @@ public class TeamsRepository : GenericRepository<Team>, ITeamsRepository
     public override async Task<ActionResponse<IEnumerable<Team>>> GetAsync(PaginationDTO pagination)
     {
         var queryable = _context.Teams
+            .AsNoTracking()
             .Include(x => x.Country)
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Country!.Name.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.Country!.Name.Contains(pagination.Filter));
         }
 
         return new ActionResponse<IEnumerable<Team>>
@@ -82,7 +85,7 @@ public class TeamsRepository : GenericRepository<Team>, ITeamsRepository
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Country!.Name.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.Country!.Name.Contains(pagination.Filter));
         }
 
         double count = await queryable.CountAsync();
@@ -149,6 +152,7 @@ public class TeamsRepository : GenericRepository<Team>, ITeamsRepository
     public async Task<IEnumerable<Team>> GetComboAsync(int countryId)
     {
         return await _context.Teams
+            .AsNoTracking()
             .Where(x => x.CountryId == countryId)
             .OrderBy(x => x.Name)
             .ToListAsync();

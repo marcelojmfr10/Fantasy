@@ -22,14 +22,15 @@ public class UserGroupsRepository : GenericRepository<UserGroup>, IUserGroupsRep
     public override async Task<ActionResponse<IEnumerable<UserGroup>>> GetAsync(PaginationDTO pagination)
     {
         var queryable = _context.UserGroups
+            .AsNoTracking()
             .Include(x => x.User)
             .AsQueryable();
         queryable = queryable.Where(x => x.GroupId == pagination.Id);
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.User.FirstName.ToLower().Contains(pagination.Filter.ToLower()) ||
-                                             x.User.LastName.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.User.FirstName.Contains(pagination.Filter) ||
+                                             x.User.LastName.Contains(pagination.Filter));
         }
 
         return new ActionResponse<IEnumerable<UserGroup>>
@@ -46,6 +47,7 @@ public class UserGroupsRepository : GenericRepository<UserGroup>, IUserGroupsRep
     public override async Task<ActionResponse<UserGroup>> GetAsync(int id)
     {
         var userGroup = await _context.UserGroups
+            .AsNoTracking()
             .Include(x => x.User)
             .FirstOrDefaultAsync(x => x.Id == id);
 
@@ -185,8 +187,8 @@ public class UserGroupsRepository : GenericRepository<UserGroup>, IUserGroupsRep
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.User.FirstName.ToLower().Contains(pagination.Filter.ToLower()) ||
-                                             x.User.LastName.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.User.FirstName.Contains(pagination.Filter) ||
+                                             x.User.LastName.Contains(pagination.Filter));
         }
 
         double count = await queryable.CountAsync();
@@ -242,6 +244,7 @@ public class UserGroupsRepository : GenericRepository<UserGroup>, IUserGroupsRep
     public async Task<ActionResponse<UserGroup>> GetAsync(int groupId, string email)
     {
         var userGroup = await _context.UserGroups
+            .AsNoTracking()
             .Include(x => x.User)
             .FirstOrDefaultAsync(x => x.GroupId == groupId && x.User.Email == email);
 

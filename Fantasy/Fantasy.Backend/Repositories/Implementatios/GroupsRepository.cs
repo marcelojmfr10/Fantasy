@@ -23,36 +23,23 @@ public class GroupsRepository : GenericRepository<Group>, IGroupsRepository
 
     public override async Task<ActionResponse<IEnumerable<Group>>> GetAsync(PaginationDTO pagination)
     {
-        var queryable = _context.Groups
-            .Include(x => x.Admin)
-            .Include(x => x.Members)
-            .Include(x => x.Tournament)
-            .AsQueryable();
-
-        queryable = queryable.Where(x => x.Members!.Any(x => x.User.Email == pagination.Email));
+        var queryable = _context.Groups.Where(x => x.Members!.Any(x => x.User.Email == pagination.Email));
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Name.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.Name.Contains(pagination.Filter));
         }
 
         return new ActionResponse<IEnumerable<Group>>
         {
             WasSuccess = true,
-            Result = await queryable
-                .OrderBy(x => x.Name)
-                .Paginate(pagination)
-                .ToListAsync()
+            Result = await SelectGroup(queryable.OrderBy(x => x.Name).Paginate(pagination)).ToListAsync()
         };
     }
 
     public override async Task<ActionResponse<Group>> GetAsync(int id)
     {
-        var group = await _context.Groups
-            .Include(x => x.Members!) // relación directa
-            .ThenInclude(x => x.User) // relación transitiva
-            .Include(x => x.Tournament)
-            .FirstOrDefaultAsync(c => c.Id == id);
+        var group = await SelectGroup(_context.Groups.Where(x => x.Id == id)).FirstOrDefaultAsync();
 
         if (group == null)
         {
@@ -69,6 +56,25 @@ public class GroupsRepository : GenericRepository<Group>, IGroupsRepository
             Result = group
         };
     }
+
+    // De los miembros solo se trae el Id: la UI únicamente usa MembersCount.
+    private static IQueryable<Group> SelectGroup(IQueryable<Group> queryable) => queryable
+        .Select(x => new Group
+        {
+            Id = x.Id,
+            Name = x.Name,
+            AdminId = x.AdminId,
+            Admin = x.Admin,
+            TournamentId = x.TournamentId,
+            Tournament = x.Tournament,
+            Code = x.Code,
+            Image = x.Image,
+            IsActive = x.IsActive,
+            Remarks = x.Remarks,
+            Members = x.Members!.Select(m => new UserGroup { Id = m.Id }).ToList()
+        })
+        .AsNoTracking()
+        .AsSplitQuery();
 
     public async Task<ActionResponse<Group>> AddAsync(GroupDTO groupDTO)
     {
@@ -97,8 +103,7 @@ public class GroupsRepository : GenericRepository<Group>, IGroupsRepository
         do
         {
             code = Guid.NewGuid().ToString().Substring(0, 6).ToUpper();
-            var currentGroup = await _context.Groups.FirstOrDefaultAsync(x => x.Code == code);
-            exists = currentGroup != null;
+            exists = await _context.Groups.AnyAsync(x => x.Code == code);
         } while (exists);
 
         var group = new Group
@@ -155,7 +160,7 @@ public class GroupsRepository : GenericRepository<Group>, IGroupsRepository
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Name.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.Name.Contains(pagination.Filter));
         }
 
         double count = await queryable.CountAsync();
@@ -218,7 +223,7 @@ public class GroupsRepository : GenericRepository<Group>, IGroupsRepository
 
     public async Task<ActionResponse<Group>> GetAsync(string code)
     {
-        var group = await _context.Groups.FirstOrDefaultAsync(x => x.Code == code);
+        var group = await _context.Groups.AsNoTracking().FirstOrDefaultAsync(x => x.Code == code);
 
         if (group == null)
         {
@@ -296,6 +301,7 @@ public class GroupsRepository : GenericRepository<Group>, IGroupsRepository
     public async Task<ActionResponse<IEnumerable<Group>>> GetAllAsync()
     {
         var groups = await _context.Groups
+            .AsNoTracking()
             .Include(x => x.Admin)
             .Include(x => x.Tournament)
             .Where(x => x.IsActive)

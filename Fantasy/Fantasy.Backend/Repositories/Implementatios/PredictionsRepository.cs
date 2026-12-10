@@ -22,6 +22,7 @@ public class PredictionsRepository : GenericRepository<Prediction>, IPredictions
     public override async Task<ActionResponse<IEnumerable<Prediction>>> GetAsync(PaginationDTO pagination)
     {
         var queryable = _context.Predictions
+            .AsNoTracking()
             .Include(x => x.Match)
             .ThenInclude(x => x.Local)
             .Include(x => x.Match)
@@ -33,8 +34,8 @@ public class PredictionsRepository : GenericRepository<Prediction>, IPredictions
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Match.Local.Name.ToLower().Contains(pagination.Filter.ToLower()) ||
-                                             x.Match.Visitor.Name.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.Match.Local.Name.Contains(pagination.Filter) ||
+                                             x.Match.Visitor.Name.Contains(pagination.Filter));
         }
 
         return new ActionResponse<IEnumerable<Prediction>>
@@ -51,6 +52,7 @@ public class PredictionsRepository : GenericRepository<Prediction>, IPredictions
     public override async Task<ActionResponse<Prediction>> GetAsync(int id)
     {
         var prediction = await _context.Predictions
+            .AsNoTracking()
             .Include(x => x.Match)
             .ThenInclude(x => x.Local)
             .Include(x => x.Match)
@@ -161,8 +163,8 @@ public class PredictionsRepository : GenericRepository<Prediction>, IPredictions
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Match.Local.Name.ToLower().Contains(pagination.Filter.ToLower()) ||
-                                             x.Match.Visitor.Name.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.Match.Local.Name.Contains(pagination.Filter) ||
+                                             x.Match.Visitor.Name.Contains(pagination.Filter));
         }
 
         double count = await queryable.CountAsync();
@@ -210,9 +212,6 @@ public class PredictionsRepository : GenericRepository<Prediction>, IPredictions
 
         currentPrediction.GoalsLocal = predictionDTO.GoalsLocal;
         currentPrediction.GoalsVisitor = predictionDTO.GoalsVisitor;
-        currentPrediction.Points = predictionDTO.Points;
-
-        _context.Update(currentPrediction);
         try
         {
             await _context.SaveChangesAsync();
@@ -293,6 +292,7 @@ public class PredictionsRepository : GenericRepository<Prediction>, IPredictions
     public async Task<ActionResponse<IEnumerable<Prediction>>> GetAllPredictionsAsync(PaginationDTO pagination)
     {
         var queryable = _context.Predictions
+            .AsNoTracking()
             .Include(x => x.Match)
             .ThenInclude(x => x.Local)
             .Include(x => x.Match)
@@ -305,8 +305,8 @@ public class PredictionsRepository : GenericRepository<Prediction>, IPredictions
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.User.FirstName.ToLower().Contains(pagination.Filter.ToLower()) ||
-                                                x.User.LastName.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.User.FirstName.Contains(pagination.Filter) ||
+                                                x.User.LastName.Contains(pagination.Filter));
         }
 
         return new ActionResponse<IEnumerable<Prediction>>
@@ -328,8 +328,8 @@ public class PredictionsRepository : GenericRepository<Prediction>, IPredictions
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.User.FirstName.ToLower().Contains(pagination.Filter.ToLower()) ||
-                                                x.User.LastName.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.User.FirstName.Contains(pagination.Filter) ||
+                                                x.User.LastName.Contains(pagination.Filter));
         }
 
         double count = await queryable.CountAsync();
@@ -343,6 +343,7 @@ public class PredictionsRepository : GenericRepository<Prediction>, IPredictions
     public async Task<ActionResponse<IEnumerable<Prediction>>> GetBalanceAsync(PaginationDTO pagination)
     {
         var queryable = _context.Predictions
+            .AsNoTracking()
             .Include(x => x.Match)
             .ThenInclude(x => x.Local)
             .Include(x => x.Match)
@@ -356,16 +357,16 @@ public class PredictionsRepository : GenericRepository<Prediction>, IPredictions
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Match.Local.Name.ToLower().Contains(pagination.Filter.ToLower()) ||
-                                                x.Match.Visitor.Name.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.Match.Local.Name.Contains(pagination.Filter) ||
+                                                x.Match.Visitor.Name.Contains(pagination.Filter));
         }
 
         return new ActionResponse<IEnumerable<Prediction>>
         {
             WasSuccess = true,
             Result = await queryable
-                .OrderBy(x => x.User.FirstName)
-                .ThenBy(x => x.User.LastName)
+                .OrderBy(x => x.Match.Date)
+                .ThenBy(x => x.Id)
                 .Paginate(pagination)
                 .ToListAsync()
         };
@@ -380,8 +381,8 @@ public class PredictionsRepository : GenericRepository<Prediction>, IPredictions
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.Match.Local.Name.ToLower().Contains(pagination.Filter.ToLower()) ||
-                                             x.Match.Visitor.Name.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.Match.Local.Name.Contains(pagination.Filter) ||
+                                             x.Match.Visitor.Name.Contains(pagination.Filter));
         }
 
         double count = await queryable.CountAsync();

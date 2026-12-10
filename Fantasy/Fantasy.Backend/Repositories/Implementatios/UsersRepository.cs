@@ -78,13 +78,14 @@ public class UsersRepository : IUsersRepository
     public async Task<ActionResponse<IEnumerable<User>>> GetAsync(PaginationDTO pagination)
     {
         var queryable = _context.Users
+            .AsNoTracking()
             .Include(x => x.Country)
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.FirstName.ToLower().Contains(pagination.Filter.ToLower()) ||
-                                             x.LastName.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.FirstName.Contains(pagination.Filter) ||
+                                             x.LastName.Contains(pagination.Filter));
         }
 
         return new ActionResponse<IEnumerable<User>>
@@ -104,8 +105,8 @@ public class UsersRepository : IUsersRepository
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
-            queryable = queryable.Where(x => x.FirstName.ToLower().Contains(pagination.Filter.ToLower()) ||
-                                             x.LastName.ToLower().Contains(pagination.Filter.ToLower()));
+            queryable = queryable.Where(x => x.FirstName.Contains(pagination.Filter) ||
+                                             x.LastName.Contains(pagination.Filter));
         }
 
         double count = await queryable.CountAsync();
@@ -118,9 +119,11 @@ public class UsersRepository : IUsersRepository
 
     public async Task<User> GetUserAsync(string email)
     {
+        // NormalizedEmail está indexado; Email no.
+        var normalizedEmail = _userManager.NormalizeEmail(email);
         var user = await _context.Users
             .Include(u => u.Country)
-            .FirstOrDefaultAsync(x => x.Email == email);
+            .FirstOrDefaultAsync(x => x.NormalizedEmail == normalizedEmail);
 
         return user!;
     }
