@@ -12,16 +12,14 @@ else
         <MudStack Row="false" Spacing="4" Class="my-4">
 
             <!-- Primera fila: Local (imagen + nombre) -->
-            <MudStack Row="true" Align="Align.Center" Justify="Justify.Center" Spacing="2">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.Center" Spacing="2">
                 <MudImage Src="@match.Local.ImageFull" Width="100" Height="60" />
                 <MudText Typo="Typo.h5" Align="Align.Center">@match.Local.Name</MudText>
             </MudStack>
 
             <!-- Segunda fila: Goals local + Vs + Goals visitor (en fila o columna según pantalla) -->
-            <MudStack Row="true" Justify="Justify.Center" Align="Align.Center" Spacing="2"
-                      Breakpoint="Breakpoint.Sm">
-                <MudTextField @bind-Value="@MatchDTO.GoalsLocal" For="@(() => MatchDTO.GoalsLocal)" InputType="InputType.Number"
-                              Adornment="Adornment.Start" Style="font-size: 40px; text-align: center;" Class="mb-4 p-4"
+            <MudStack Row="true" Justify="Justify.Center" AlignItems="AlignItems.Center" Spacing="2">
+                <MudTextField @bind-Value="@MatchDTO.GoalsLocal" For="@(() => MatchDTO.GoalsLocal)" InputType="InputType.Number" Class="score-input"
                               @onblur="ValidateInput" />
 
                 <MudText Typo="Typo.h4"
@@ -33,14 +31,12 @@ else
                 <MudTextField @bind-Value="@MatchDTO.GoalsVisitor"
                               For="@(() => MatchDTO.GoalsVisitor)"
                               InputType="InputType.Number"
-                              Adornment="Adornment.Start"
-                              Style="font-size: 40px; text-align: center;"
-                              Class="mb-4 p-4"
+                              Class="score-input"
                               @onblur="ValidateInput" />
             </MudStack>
 
             <!-- Tercera fila: Visitor (imagen + nombre) -->
-            <MudStack Row="true" Align="Align.Center" Justify="Justify.Center" Spacing="2">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.Center" Spacing="2">
                 <MudImage Src="@match.Visitor.ImageFull" Width="100" Height="60" />
                 <MudText Typo="Typo.h5" Align="Align.Center">@match.Visitor.Name</MudText>
             </MudStack>

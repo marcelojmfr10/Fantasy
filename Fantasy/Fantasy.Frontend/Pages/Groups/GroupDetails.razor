@@ -6,31 +6,25 @@
 }
 else
 {
-    <MudPaper Class="p-4 my-4">
-        <MudGrid AlignItems="Center" JustifyContent="Center">
-            <MudItem xs="4" Class="d-flex justify-center">
-                <MudImage Src="@group.ImageFull" Height="100" />
-            </MudItem>
-            <MudItem xs="4" Class="d-flex justify-center">
-                <MudText Typo="Typo.h4" Align="Align.Center">@group.Name</MudText>
-            </MudItem>
-            <MudItem xs="4" Class="d-flex justify-center">
-                <MudImage Src="@group.Tournament.ImageFull" Height="100" />
-            </MudItem>
-        </MudGrid>
+    <MudPaper Class="pa-3 mb-4">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceAround" Spacing="2">
+            <MudImage Src="@group.ImageFull" Width="64" Height="64" ObjectFit="ObjectFit.Contain" />
+            <MudText Typo="Typo.h5" Align="Align.Center">@group.Name</MudText>
+            <MudImage Src="@group.Tournament.ImageFull" Width="64" Height="64" ObjectFit="ObjectFit.Contain" />
+        </MudStack>
     </MudPaper>
 
     <MudTabs>
         @if (!IsAnonymouns)
         {
             <MudTabPanel Text="@Localizer["Predictions"]">
-                <MudContainer MaxWidth="MaxWidth.Large">
+                <MudContainer MaxWidth="MaxWidth.Large" Class="px-0">
                     <Predictions GroupId="GroupId" />
                 </MudContainer>
             </MudTabPanel>
         }
         <MudTabPanel Text="@Localizer["Positions"]">
-            <MudContainer MaxWidth="MaxWidth.Large">
+            <MudContainer MaxWidth="MaxWidth.Large" Class="px-0">
                 <Positions GroupId="GroupId" IsAnonymouns="@IsAnonymouns" />
             </MudContainer>
         </MudTabPanel>

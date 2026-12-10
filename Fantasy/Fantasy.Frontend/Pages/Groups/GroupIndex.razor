@@ -7,12 +7,11 @@
 }
 else
 {
-    <MudTable Items="@Groups" @ref="table" ServerData="LoadListAsync" Dense="true" Hover="true" Striped="true" FixedHeader="true" FixedFooter="true" 
-        Breakpoint="Breakpoint.Xs">
+    <MudTable Items="@Groups" @ref="table" ServerData="LoadListAsync" Dense="true" Hover="true" Striped="true" FixedHeader="true" FixedFooter="true">
         <ToolBarContent>
-            <div class="d-flex justify-content-between">
+            <div class="toolbar-title">
                 <MudText Typo="Typo.h6" Class="me-4"> @Localizer["MyGroups"]</MudText>
-                <MudButton Variant="Variant.Outlined" EndIcon="@Icons.Material.Filled.Add" Color="Color.Info" OnClick="@(() => ShowModalAsync())" class="me-2">
+                <MudButton Variant="Variant.Outlined" EndIcon="@Icons.Material.Filled.Add" Color="Color.Info" OnClick="@(() => ShowModalAsync())" >
                     @Localizer["New"]
                 </MudButton>
                 <MudButton Variant="Variant.Outlined" EndIcon="@Icons.Material.Filled.Add" Color="Color.Warning" OnClick="@(() => ShowModalJoinAsync())">
@@ -24,114 +23,58 @@ else
         </ToolBarContent>
         <HeaderContent>
             <MudTh>@Localizer["Group"]</MudTh>
-            <MudTh style="width: 80px;">
-                <MudHidden Breakpoint="Breakpoint.Xs">
-                    @Localizer["Image"]
-                </MudHidden>
-            </MudTh>
             <MudTh>@Localizer["Admin"]</MudTh>
-            <MudTh style="width: 80px;">
-                <MudHidden Breakpoint="Breakpoint.Xs">
-                    @Localizer["Image"]
-                </MudHidden>
-            </MudTh>
             <MudTh>@Localizer["Tournament"]</MudTh>
-            <MudTh style="width: 80px;">
-                <MudHidden Breakpoint="Breakpoint.Xs">
-                    @Localizer["Image"]
-                </MudHidden>
-            </MudTh>
-            <MudTh>
-                <MudHidden Breakpoint="Breakpoint.Xs">
-                    @Localizer["Code"]
-                </MudHidden>
-            </MudTh>
-            <MudTh style="width: 80px;">
-                <MudHidden Breakpoint="Breakpoint.Xs">
-                    @Localizer["IsActive"]
-                </MudHidden>
-            </MudTh>
+            <MudTh>@Localizer["Code"]</MudTh>
+            <MudTh>@Localizer["IsActive"]</MudTh>
             <MudTh># @Localizer["Members"]</MudTh>
-            <MudTh style="width: 80px;">
-                <MudHidden Breakpoint="Breakpoint.Xs">@Localizer["CopyInvitationURLTitle"]
-                </MudHidden>
-            </MudTh>
             <MudTh>@Localizer["Actions"]</MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd>@context.Name</MudTd>
-            <MudTd>
-                <MudHidden Breakpoint="Breakpoint.Xs">
-                    <MudImage Src="@context.ImageFull" Width="80" />
-                </MudHidden>
+            <MudTd Class="d-sm-none">
+                <div class="mobile-row">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3" Style="width:100%">
+                        <img class="avatar-img" loading="lazy" alt="" src="@context.ImageFull" />
+                        <div class="flex-grow-1">
+                            <MudText Typo="Typo.h6">@context.Name</MudText>
+                            <MudText Typo="Typo.body2">@context.Tournament.Name</MudText>
+                            <MudText Typo="Typo.caption">@Localizer["Admin"]: @context.Admin.FullName · @Localizer["Members"]: @context.MembersCount</MudText>
+                        </div>
+                    </MudStack>
+                    @GroupActions(context)
+                </div>
             </MudTd>
-            <MudTd>@context.Admin.FullName</MudTd>
-            <MudTd>
-                <MudHidden Breakpoint="Breakpoint.Xs">
-                    <MudImage Src="@context.Admin.PhotoFull" Width="80" Height="80" Style="border-radius: 50%;" />
-                </MudHidden>
-            </MudTd>
-            <MudTd>@context.Tournament.Name</MudTd>
-            <MudTd>
-                <MudHidden Breakpoint="Breakpoint.Xs">
-                    <MudImage Src="@context.Tournament.ImageFull" Width="80" />
-                </MudHidden>
-            </MudTd>
-            <MudTd>
-                <MudHidden Breakpoint="Breakpoint.Xs">
-                    @context.Code
-                </MudHidden>
-            </MudTd>
-            <MudTd>
-                <MudHidden Breakpoint="Breakpoint.Xs">
-                    @if (context.IsActive)
-                    {
-                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" />
-                    }
-                    else
-                    {
-                        <MudIcon Icon="@Icons.Material.Filled.Cancel" Color="Color.Error" />
-                    }
-                </MudHidden>
-            </MudTd>
-            <MudTd>@context.MembersCount</MudTd>
-            <MudTd>
-                <MudHidden Breakpoint="Breakpoint.Xs">
-                    <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="@(() => CopyInvitationAsync(@context))" Disabled="@(!context.IsActive)">
-                        <MudIcon Icon="@Icons.Material.Filled.ContentCopy" />
-                    </MudButton>
-                </MudHidden>
-            </MudTd>
-            <MudTd>
-                <MudStack Spacing="2">
-                    <MudButton Variant="Variant.Filled" EndIcon="@Icons.Material.Filled.SportsSoccer" Color="Color.Info" OnClick="@(() => GroupDetails(@context))"
-                               Disabled="@(!context.IsActive)">
-                        @Localizer["GroupDetails"]
-                    </MudButton>
-                    @if (context.Admin.UserName == username)
-                    {
-                        <MudStack Row="true" Spacing="2">
-                            <MudTooltip Text="@Localizer["Edit"]">
-                                <MudButton Variant="Variant.Filled" Color="Color.Warning" OnClick="@(() => ShowModalAsync(context.Id, true))">
-                                    <MudIcon Icon="@Icons.Material.Filled.Edit" />
-                                </MudButton>
-                            </MudTooltip>
-                            <MudTooltip Text="@Localizer["CopyInvitationURLTitle"]">
-                                <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="@(() => CopyInvitationAsync(@context))"
-                                           Disabled="@(!context.IsActive)">
-                                    <MudIcon Icon="@Icons.Material.Filled.ContentCopy" />
-                                </MudButton>
-                            </MudTooltip>
-                            <MudTooltip Text="@Localizer["AdminUsersGroup"]">
-                                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => AdminUsersGroupAsync(@context))"
-                                           Disabled="@(!context.IsActive)">
-                                    <MudIcon Icon="@Icons.Material.Filled.People" />
-                                </MudButton>
-                            </MudTooltip>
-                        </MudStack>
-                    }
+            <MudTd Class="d-none d-sm-table-cell">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                    <img class="avatar-img" loading="lazy" alt="" src="@context.ImageFull" />
+                    <span>@context.Name</span>
                 </MudStack>
             </MudTd>
+            <MudTd Class="d-none d-sm-table-cell">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                    <img class="avatar-img" loading="lazy" alt="" src="@context.Admin.PhotoFull" />
+                    <span>@context.Admin.FullName</span>
+                </MudStack>
+            </MudTd>
+            <MudTd Class="d-none d-sm-table-cell">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                    <img class="avatar-img" loading="lazy" alt="" src="@context.Tournament.ImageFull" />
+                    <span>@context.Tournament.Name</span>
+                </MudStack>
+            </MudTd>
+            <MudTd Class="d-none d-sm-table-cell">@context.Code</MudTd>
+            <MudTd Class="d-none d-sm-table-cell">
+                @if (context.IsActive)
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" />
+                }
+                else
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.Cancel" Color="Color.Error" />
+                }
+            </MudTd>
+            <MudTd Class="d-none d-sm-table-cell">@context.MembersCount</MudTd>
+            <MudTd Class="d-none d-sm-table-cell">@GroupActions(context)</MudTd>
         </RowTemplate>
         <NoRecordsContent>
             <MudText>@Localizer["NoGroups"]</MudText>
@@ -141,4 +84,31 @@ else
                            InfoFormat="@infoFormat" />
         </PagerContent>
     </MudTable>
+}
+
+@code {
+    private RenderFragment GroupActions(Group group) => @<div class="row-actions">
+        <MudButton Variant="Variant.Filled" EndIcon="@Icons.Material.Filled.SportsSoccer" Color="Color.Info" OnClick="@(() => GroupDetails(group))"
+                   Disabled="@(!group.IsActive)">
+            @Localizer["GroupDetails"]
+        </MudButton>
+        <MudTooltip Text="@Localizer["CopyInvitationURLTitle"]">
+            <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="@(() => CopyInvitationAsync(group))" Disabled="@(!group.IsActive)">
+                <MudIcon Icon="@Icons.Material.Filled.ContentCopy" />
+            </MudButton>
+        </MudTooltip>
+        @if (group.Admin.UserName == username)
+        {
+            <MudTooltip Text="@Localizer["Edit"]">
+                <MudButton Variant="Variant.Filled" Color="Color.Warning" OnClick="@(() => ShowModalAsync(group.Id, true))">
+                    <MudIcon Icon="@Icons.Material.Filled.Edit" />
+                </MudButton>
+            </MudTooltip>
+            <MudTooltip Text="@Localizer["AdminUsersGroup"]">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => AdminUsersGroupAsync(group))" Disabled="@(!group.IsActive)">
+                    <MudIcon Icon="@Icons.Material.Filled.People" />
+                </MudButton>
+            </MudTooltip>
+        }
+    </div>;
 }
