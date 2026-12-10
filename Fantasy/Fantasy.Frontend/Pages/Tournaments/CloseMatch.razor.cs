@@ -34,7 +34,7 @@ public partial class CloseMatch
                 var messageError = await responseHttp.GetErrorMessageAsync();
                 Snackbar.Add(messageError, Severity.Error);
             }
-            NavigationManager.NavigateTo($"/tournament/matches/{matchDTO!.TournamentId}");
+            NavigationManager.NavigateTo("/tournaments");
         }
         else
         {

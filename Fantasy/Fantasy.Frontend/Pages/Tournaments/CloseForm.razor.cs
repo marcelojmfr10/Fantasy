@@ -34,9 +34,8 @@ public partial class CloseForm
         editContext = new(MatchDTO);
     }
 
-    protected override async Task OnParametersSetAsync()
+    protected override async Task OnInitializedAsync()
     {
-        await base.OnParametersSetAsync();
         await LoadMathAsync();
     }
 

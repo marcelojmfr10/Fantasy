@@ -12,9 +12,9 @@ public partial class UsersGroup
 {
     private List<UserGroup>? userGroups;
     private MudTable<UserGroup> table = new();
-    private readonly int[] pageSizeOptions = { 10, 25, 50, int.MaxValue };
+    private readonly int[] pageSizeOptions = { 10, 25, 50, 100 };
     private int totalRecords = 0;
-    private bool loading;
+    private bool loading = true;
     private const string baseUrl = "api/userGroups";
     private string infoFormat = "{first_item}-{last_item} de {all_items}";
 
@@ -40,18 +40,17 @@ public partial class UsersGroup
 
     private async Task<bool> LoadTotalRecords()
     {
-        loading = true;
-
         var url = $"{baseUrl}/totalRecordsPaginated/?id={GroupId}";
         if (!string.IsNullOrWhiteSpace(Filter))
         {
-            url += $"&filter={Filter}";
+            url += $"&filter={Uri.EscapeDataString(Filter)}";
         }
         var responseHttp = await Repository.GetAsync<int>(url);
         if (responseHttp.Error)
         {
             var message = await responseHttp.GetErrorMessageAsync();
             Snackbar.Add(Localizer[message], Severity.Error);
+            loading = false;
             return false;
         }
         totalRecords = responseHttp.Response;
@@ -67,7 +66,7 @@ public partial class UsersGroup
 
         if (!string.IsNullOrWhiteSpace(Filter))
         {
-            url += $"&filter={Filter}";
+            url += $"&filter={Uri.EscapeDataString(Filter)}";
         }
 
         var responseHttp = await Repository.GetAsync<List<UserGroup>>(url);
@@ -92,6 +91,7 @@ public partial class UsersGroup
     {
         Filter = value;
         await LoadAsync();
+        table.NavigateTo(0);
         await table.ReloadServerData();
     }
 

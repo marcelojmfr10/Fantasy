@@ -34,9 +34,8 @@ public partial class PredictionForm
         editContext = new(PredictionDTO);
     }
 
-    protected override async Task OnParametersSetAsync()
+    protected override async Task OnInitializedAsync()
     {
-        await base.OnParametersSetAsync();
         await LoadMathAsync();
     }
 

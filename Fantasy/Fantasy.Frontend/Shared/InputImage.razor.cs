@@ -32,9 +32,11 @@ public partial class InputImage
         {
             fileName = file.Name;
 
-            var arrBytes = new byte[file.Size];
-            await file.OpenReadStream().ReadAsync(arrBytes);
-            imageBase64 = Convert.ToBase64String(arrBytes);
+            // Las fotos del teléfono pesan varios MB: se reducen antes de subirlas.
+            var resized = await file.RequestImageFileAsync(file.ContentType, 800, 800);
+            using var stream = new MemoryStream();
+            await resized.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024).CopyToAsync(stream);
+            imageBase64 = Convert.ToBase64String(stream.ToArray());
             ImageURL = null;
             await ImageSelected.InvokeAsync(imageBase64);
             StateHasChanged();

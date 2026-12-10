@@ -18,9 +18,9 @@ public partial class GroupIndex
 {
     private List<Group>? Groups { get; set; }
     private MudTable<Group> table = new();
-    private readonly int[] pageSizeOptions = { 10, 25, 50, int.MaxValue };
+    private readonly int[] pageSizeOptions = { 10, 25, 50, 100 };
     private int totalRecords = 0;
-    private bool loading;
+    private bool loading = true;
     private const string baseUrl = "api/groups";
     private string infoFormat = "{first_item}-{last_item} => {all_items}";
     private string username = string.Empty;
@@ -87,12 +87,11 @@ public partial class GroupIndex
 
     private async Task LoadTotalRecordsAsync()
     {
-        loading = true;
         var url = $"{baseUrl}/totalRecordsPaginated";
 
         if (!string.IsNullOrWhiteSpace(Filter))
         {
-            url += $"?filter={Filter}";
+            url += $"?filter={Uri.EscapeDataString(Filter)}";
         }
 
         var responseHttp = await Repository.GetAsync<int>(url);
@@ -100,6 +99,7 @@ public partial class GroupIndex
         {
             var message = await responseHttp.GetErrorMessageAsync();
             Snackbar.Add(Localizer[message!], Severity.Error);
+            loading = false;
             return;
         }
 
@@ -115,7 +115,7 @@ public partial class GroupIndex
 
         if (!string.IsNullOrWhiteSpace(Filter))
         {
-            url += $"&filter={Filter}";
+            url += $"&filter={Uri.EscapeDataString(Filter)}";
         }
 
         var responseHttp = await Repository.GetAsync<List<Group>>(url);
@@ -140,6 +140,7 @@ public partial class GroupIndex
     {
         Filter = value;
         await LoadTotalRecordsAsync();
+        table.NavigateTo(0);
         await table.ReloadServerData();
     }
 
