@@ -24,8 +24,7 @@ public class FileStorage : IFileStorage
     public async Task<string> SaveFileAsync(byte[] content, string extension, string containerName)
     {
         var client = new BlobContainerClient(_connectionString, containerName);
-        await client.CreateIfNotExistsAsync();
-        client.SetAccessPolicy(PublicAccessType.Blob);
+        await client.CreateIfNotExistsAsync(PublicAccessType.Blob);
         var fileName = $"{Guid.NewGuid()}{extension}";
         var blob = client.GetBlobClient(fileName);
 

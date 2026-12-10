@@ -13,7 +13,7 @@ public class MailHelper : IMailHelper
         _configuration = configuration;
     }
 
-    public ActionResponse<string> SendMail(string toName, string toEmail, string subject, string body, string language)
+    public async Task<ActionResponse<string>> SendMailAsync(string toName, string toEmail, string subject, string body, string language)
     {
         try
         {
@@ -39,10 +39,10 @@ public class MailHelper : IMailHelper
 
             using (var client = new SmtpClient())
             {
-                client.Connect(smtp, int.Parse(port!), false);
-                client.Authenticate(from, password);
-                client.Send(message);
-                client.Disconnect(true);
+                await client.ConnectAsync(smtp, int.Parse(port!), false);
+                await client.AuthenticateAsync(from, password);
+                await client.SendAsync(message);
+                await client.DisconnectAsync(true);
             }
 
             return new ActionResponse<string> { WasSuccess = true };
