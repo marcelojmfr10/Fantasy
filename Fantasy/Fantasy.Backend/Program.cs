@@ -173,3 +173,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Visible para las pruebas de integración.
+public partial class Program { }
