@@ -126,9 +126,9 @@ namespace Fantasy.Backend.Migrations
 
                     b.HasIndex("LocalId");
 
-                    b.HasIndex("TournamentId");
-
                     b.HasIndex("VisitorId");
+
+                    b.HasIndex("TournamentId", "IsClosed", "Date");
 
                     b.ToTable("Matches");
                 });
@@ -171,6 +171,10 @@ namespace Fantasy.Backend.Migrations
                     b.HasIndex("TournamentId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("GroupId", "UserId");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("GroupId", "UserId"), new[] { "MatchId", "Points" });
 
                     b.HasIndex("GroupId", "MatchId", "UserId")
                         .IsUnique();
