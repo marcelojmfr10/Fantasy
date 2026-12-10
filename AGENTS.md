@@ -1,16 +1,16 @@
 # AGENTS.md
 
-Guía para agentes de código que trabajen en este repositorio.
+Guía para agentes de código que trabajen en este repositorio. La documentación para personas está en `README.md`.
 
 ## Proyecto
 
-Pronósticos de fútbol por grupos. La solución está en `Fantasy/Fantasy.sln`.
+Pronósticos de fútbol por grupos. La solución está en `Fantasy/Fantasy.sln`; el SDK se fija en `global.json` y la fuente NuGet en `Fantasy/nuget.config`.
 
 | Proyecto | Qué es |
 |---|---|
 | `Fantasy.Backend` | Web API .NET 8, EF Core 9 (SQL Server), Identity + JWT |
 | `Fantasy.Frontend` | Blazor WebAssembly .NET 8, MudBlazor 7 |
-| `Fantasy.Shared` | Entidades, DTOs, recursos de localización |
+| `Fantasy.Shared` | Entidades, DTOs, enums, `ActionResponse<T>`, recursos de localización |
 | `Fantasy.Tests` | MSTest: pruebas HTTP de permisos (requieren LocalDB) |
 
 ## Comandos
@@ -24,11 +24,31 @@ dotnet ef migrations add <Nombre> --project Fantasy/Fantasy.Backend
 dotnet ef database update --project Fantasy/Fantasy.Backend
 ```
 
+## Dónde está cada cosa
+
+| Necesito... | Archivo |
+|---|---|
+| Registrar servicios, JWT, CORS, Identity | `Fantasy.Backend/Program.cs` |
+| Datos iniciales (países, roles) | `Fantasy.Backend/Data/SeedDb.cs` |
+| Modelo EF, índices, relaciones | `Fantasy.Backend/Data/DataContext.cs` |
+| Permisos por controlador | `Fantasy.Backend/Helpers/AdminWritesAttribute.cs` (`[AdminWrites]`, `[OwnerWrite]`) |
+| Paginación | `Fantasy.Backend/Helpers/QueryableExtensions.cs` (`Paginate()`) |
+| Login, registro, token, correo | `Fantasy.Backend/Controllers/AccountsController.cs` |
+| Cierre de partido y puntos | `MatchesRepository` |
+| Pronósticos, plazo de 10 min, posiciones, balance | `PredictionsRepository` |
+| Textos y mensajes `ERRxxx` | `Fantasy.Shared/Resources/Literals*.resx` |
+| URL del frontend para correos | `Fantasy.Shared/Resources/Parameters.resx` (`URLFront`) |
+| Cliente HTTP del frontend | `Fantasy.Frontend/Repositories/Repository.cs` |
+| Auth en el frontend | `Fantasy.Frontend/AuthenticationProviders/AuthenticationProviderJWT.cs` |
+
+Para un CRUD nuevo: entidad en `Shared/Entities`, `DbSet` en `DataContext`, migración, `I<X>Repository` + implementación, `I<X>UnitOfWork` + implementación, registro en `Program.cs`, controlador y páginas en `Frontend/Pages/<X>`.
+
 ## Reglas
 
 - **Nunca subir secretos.** No hacer commit de cadenas de conexión, claves ni contraseñas en `appsettings.json`. Usar user-secrets o variables de entorno.
 - Antes de `ef database update`, confirmar a qué base apunta la cadena de conexión (puede ser la de producción).
-- Textos de UI: siempre con `Localizer["..."]`, y la clave en los `.resx` de `Fantasy.Shared/Resources`.
+- Textos de UI: siempre con `Localizer["..."]`, y la clave en los `.resx` de `Fantasy.Shared/Resources` (inglés en `Literals.resx`, español en `Literals.es.resx`).
+- Los `*.Designer.cs` de recursos los genera Visual Studio; no editarlos a mano.
 
 ## Backend
 
@@ -42,8 +62,10 @@ dotnet ef database update --project Fantasy/Fantasy.Backend
 - Filtros: `Contains(filtro)` sin `ToLower()` (la collation ya ignora mayúsculas).
 - `User` es un `IdentityUser`: los campos sensibles llevan `[JsonIgnore]`. No exponer nuevos.
 - Los puntos solo los asigna el cierre de partido (10 por marcador exacto).
+- Un pronóstico solo se edita hasta 10 minutos antes del partido.
 - Controladores de administración: `[AdminWrites]` (todo lo que no sea GET exige `Admin`). Si un usuario normal debe escribir ahí, `[OwnerWrite]` y validar el dueño con el usuario del token, nunca con el DTO.
-- El rol (`UserType`) nunca se toma del cliente.
+- El rol (`UserType`) nunca se toma del cliente. Solo un administrador puede registrar administradores.
+- Al arrancar, `SeedDb` ejecuta `EnsureCreated` y siembra países y roles; no añadir usuarios ni datos de prueba ahí.
 
 ## Frontend (móvil primero)
 
@@ -55,3 +77,8 @@ dotnet ef database update --project Fantasy/Fantasy.Backend
 - Cargas: el spinner es solo para la primera carga y debe apagarse también en error.
 - Escapar los filtros con `Uri.EscapeDataString`.
 - La URL del API está en `wwwroot/appsettings*.json` (`ApiUrl`).
+
+## Pruebas
+
+- `Fantasy.Tests/SecurityTests.cs` crea y borra la base `FantasyTests_Security` en LocalDB y reemplaza `IMailHelper`. Configura la conexión con variables de entorno y aborta si no apunta a esa base.
+- Todo endpoint nuevo de escritura necesita una prueba de permisos ahí (usuario normal rechazado, administrador o dueño aceptado).
