@@ -1,28 +1,61 @@
 # Fantasy
 
-Sistema de predicciones futboleras: Web API (.NET 8) y Blazor WebAssembly (MudBlazor).
+Sistema de pronósticos de fútbol por grupos de amigos ("polla", "prode"). Un administrador registra torneos, equipos y partidos; los usuarios forman grupos, pronostican marcadores y compiten en una tabla de posiciones.
+
+- **Backend:** Web API .NET 8, EF Core 9 (SQL Server), ASP.NET Identity + JWT.
+- **Frontend:** Blazor WebAssembly .NET 8, MudBlazor 7, diseño móvil primero.
+- **Almacenamiento de imágenes:** Azure Blob Storage (Azurite en local).
+- **Correo:** SMTP con MailKit (confirmación de cuenta y recuperación de contraseña).
 
 ## Funciones
 
-- Torneos, equipos, países y partidos (administrador).
-- Grupos con código de invitación.
-- Pronósticos por partido, editables hasta 10 minutos antes.
-- Cierre de partido: 10 puntos por marcador exacto.
-- Tabla de posiciones y resumen de predicciones.
+| Rol | Qué puede hacer |
+|---|---|
+| Visitante | Registrarse, confirmar correo, recuperar contraseña, ver grupos y posiciones públicas. |
+| Usuario | Crear grupos, unirse con código o enlace, pronosticar partidos, ver posiciones, balance y pronósticos de otros miembros. |
+| Administrador | Todo lo anterior, más países, equipos, torneos, partidos, cierre de partidos y gestión de usuarios. |
+
+Reglas de negocio:
+
+- Un pronóstico se puede editar hasta **10 minutos antes** del partido, y solo por su dueño.
+- Al **cerrar un partido** se asignan los puntos: 10 por marcador exacto.
+- Cada grupo pertenece a un torneo y tiene un código de invitación de 6 caracteres.
+- Las cuentas requieren correo confirmado; 3 intentos fallidos bloquean el acceso 5 minutos.
 
 ## Estructura
 
 ```
 Fantasy/
-  Fantasy.Backend    API, EF Core, migraciones
-  Fantasy.Frontend   Blazor WASM
-  Fantasy.Shared     entidades, DTOs, textos
-  Fantasy.Tests      pruebas
+  Fantasy.sln
+  nuget.config
+  Fantasy.Backend/      API
+    Controllers/        endpoints REST (api/[controller])
+    UnitsOfWork/        orquestación entre controlador y repositorio
+    Repositories/       acceso a datos (Implementatios/, Interfaces/)
+    Data/               DataContext, SeedDb, scripts SQL
+    Helpers/            AdminWrites/OwnerWrite, FileStorage, MailHelper, Paginate
+    Migrations/         migraciones de EF Core
+  Fantasy.Frontend/     Blazor WASM
+    Pages/              Auth, Countries, Teams, Tournaments, Groups
+    Shared/             componentes comunes (GenericList, MatchScore, Loading...)
+    Repositories/       cliente HTTP genérico
+    AuthenticationProviders/
+    wwwroot/            css/app.css, appsettings*.json (ApiUrl)
+  Fantasy.Shared/       entidades, DTOs, enums, respuestas, recursos .resx
+  Fantasy.Tests/        pruebas MSTest de permisos HTTP
+global.json             versión del SDK
 ```
+
+### Modelo de datos
+
+`Country` → `Team` → `TournamentTeam` ← `Tournament` → `Match`
+`Group` (torneo + administrador) → `UserGroup` (miembros) → `Prediction` (usuario + partido + grupo)
+
+`User` extiende `IdentityUser` con `UserType` (`Admin` / `User`).
 
 ## Ejecutar en local
 
-Requisitos: SDK .NET 9 (compila `net8.0`), runtime .NET 8, SQL Server o LocalDB, `dotnet-ef`.
+**Requisitos:** SDK .NET indicado en `global.json` (compila `net8.0`), runtime ASP.NET Core 8, SQL Server o LocalDB, `dotnet-ef` y, para subir imágenes, Azurite.
 
 1. Configurar secretos (no van en el repositorio):
 
@@ -30,18 +63,42 @@ Requisitos: SDK .NET 9 (compila `net8.0`), runtime .NET 8, SQL Server o LocalDB,
 cd Fantasy/Fantasy.Backend
 dotnet user-secrets init
 dotnet user-secrets set "ConnectionStrings:DatabaseConnection" "Server=(localdb)\MSSQLLocalDB;Database=Fantasy;Integrated Security=true;TrustServerCertificate=true"
-dotnet user-secrets set "ConnectionStrings:AzureStorage" "UseDevelopmentStorage=true"   # requiere Azurite para subir imágenes
+dotnet user-secrets set "ConnectionStrings:AzureStorage" "UseDevelopmentStorage=true"
 dotnet user-secrets set "jwtKey" "<clave aleatoria de 64 caracteres>"
 dotnet user-secrets set "Mail:Password" "<contraseña de aplicación>"
 ```
 
 > Los user-secrets tienen prioridad sobre `appsettings.json` solo en entorno `Development`.
 
-2. Crear la base: `dotnet ef database update`
+2. Crear la base: `dotnet ef database update`. Hacerlo antes del primer arranque: al iniciar, `SeedDb` llama a `EnsureCreated` y siembra países y roles.
 3. Backend: `dotnet run --launch-profile https` → `https://localhost:7135/swagger`
 4. Frontend: `dotnet run --project ../Fantasy.Frontend --launch-profile https` → `https://localhost:7036`
 
 En desarrollo el frontend usa la URL de `wwwroot/appsettings.Development.json`.
+
+### Primer administrador
+
+El registro público crea usuarios normales. Solo un administrador puede registrar otros administradores, así que el primero se asigna en la base: cambiar `UserType` a `0` y añadir el rol `Admin` en `AspNetUserRoles`.
+
+## Pruebas
+
+```bash
+dotnet test Fantasy/Fantasy.Tests
+```
+
+`SecurityTests` levanta la API con `WebApplicationFactory`, crea la base temporal `FantasyTests_Security` en LocalDB, la borra al terminar y sustituye el envío de correo. Comprueban que:
+
+- Las escrituras de administración exigen el rol `Admin`.
+- Un usuario solo puede editar su propio pronóstico.
+- El rol no se puede elegir desde el cliente.
+
+## Seguridad
+
+- `[AdminWrites]`: en ese controlador todo lo que no sea GET exige `Admin`.
+- `[OwnerWrite]`: excepción para un endpoint de usuario; el dueño se valida con el usuario del token.
+- JWT sin emisor/audiencia, con expiración validada y `ClockSkew` cero.
+- CORS: `AllowedOrigins` en configuración; sin definir acepta cualquier origen.
+- Los errores del API se devuelven como códigos `ERRxxx` y se traducen en `Literals*.resx`.
 
 ## Rendimiento
 
@@ -74,8 +131,6 @@ En Azure SQL cada consulta suma latencia de red, así que la diferencia es mayor
 | `Mail__Password` | contraseña de aplicación |
 | `Url Frontend` | dominio del frontend |
 | `AllowedOrigins__0` | `https://<dominio-del-frontend>` (sin `/` final) |
-
-Si `AllowedOrigins` no está definido, la API acepta cualquier origen.
 
 **Frontend**
 
