@@ -22,9 +22,9 @@ public class SeedDb
     public async Task SeedAsync()
     {
         await _context.Database.EnsureCreatedAsync();
-        //await CheckCountriesAsync();
+        await CheckCountriesAsync();
         //await CheckTeamsAsync();
-        //await CheckRolesAsync();
+        await CheckRolesAsync();
         //await CheckUsersAsync();
         //await CheckTournamentsAsync();
         //await CheckGroupsAsync();
