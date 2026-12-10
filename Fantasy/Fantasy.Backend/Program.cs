@@ -130,7 +130,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>();
 
 var app = builder.Build();
-//SeedData(app);
+SeedData(app);
 
 void SeedData(WebApplication app)
 {
