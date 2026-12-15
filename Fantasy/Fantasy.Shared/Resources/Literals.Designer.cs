@@ -1159,6 +1159,15 @@ namespace Fantasy.Shared.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This match is locked: predictions can no longer be edited..
+        /// </summary>
+        public static string PredictionLocked {
+            get {
+                return ResourceManager.GetString("PredictionLocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Predictions.
         /// </summary>
         public static string Predictions {
@@ -1461,6 +1470,15 @@ namespace Fantasy.Shared.Resources {
         public static string User {
             get {
                 return ResourceManager.GetString("User", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The administrator activated you in the group. You can now make predictions..
+        /// </summary>
+        public static string UserActivatedInGroup {
+            get {
+                return ResourceManager.GetString("UserActivatedInGroup", resourceCulture);
             }
         }
         

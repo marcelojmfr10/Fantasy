@@ -19,13 +19,13 @@ else
         {
             <MudTabPanel Text="@Localizer["Predictions"]">
                 <MudContainer MaxWidth="MaxWidth.Large" Class="px-0">
-                    <Predictions GroupId="GroupId" />
+                    <Predictions GroupId="GroupId" TournamentId="group.TournamentId" />
                 </MudContainer>
             </MudTabPanel>
         }
         <MudTabPanel Text="@Localizer["Positions"]">
             <MudContainer MaxWidth="MaxWidth.Large" Class="px-0">
-                <Positions GroupId="GroupId" IsAnonymouns="@IsAnonymouns" />
+                <Positions GroupId="GroupId" TournamentId="group.TournamentId" IsAnonymouns="@IsAnonymouns" />
             </MudContainer>
         </MudTabPanel>
     </MudTabs>

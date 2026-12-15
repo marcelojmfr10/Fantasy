@@ -40,6 +40,11 @@ else
 
         </MudStack>
 
+        @if (IsLocked)
+        {
+            <MudAlert Severity="Severity.Warning" Class="mb-4">@Localizer["PredictionLocked"]</MudAlert>
+        }
+
         <!-- Botones también responsivos -->
         <MudStack Row="true" Justify="Justify.Center" Spacing="2" Wrap="Wrap.Wrap">
             <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack" Color="Color.Info"
@@ -48,7 +53,7 @@ else
             </MudButton>
 
             <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Check" Color="Color.Primary"
-                       ButtonType="ButtonType.Submit">
+                       ButtonType="ButtonType.Submit" Disabled="@IsLocked">
                 @Localizer["SaveChanges"]
             </MudButton>
         </MudStack>

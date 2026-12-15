@@ -1,5 +1,7 @@
 using CurrieTechnologies.Razor.SweetAlert2;
+using Fantasy.Frontend.Helpers;
 using Fantasy.Frontend.Repositories;
+using Fantasy.Frontend.Services;
 using Fantasy.Shared.DTOs;
 using Fantasy.Shared.Entities;
 using Fantasy.Shared.Resources;
@@ -11,8 +13,9 @@ using MudBlazor;
 
 namespace Fantasy.Frontend.Pages.Groups;
 
-public partial class PredictionForm
+public partial class PredictionForm : IDisposable
 {
+    private readonly LockTimer lockTimer = new();
     private EditContext editContext = null!;
     private Match? match;
 
@@ -27,6 +30,10 @@ public partial class PredictionForm
     [Inject] private IRepository Repository { get; set; } = null!;
     [Inject] private ISnackbar Snackbar { get; set; } = null!;
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
+    [Inject] private IRealtimeService Realtime { get; set; } = null!;
+
+    private bool IsLocked => match != null &&
+        (match.GoalsLocal != null || match.GoalsVisitor != null || LockTimer.IsLocked(match.Date));
 
     protected override void OnInitialized()
     {
@@ -36,7 +43,22 @@ public partial class PredictionForm
 
     protected override async Task OnInitializedAsync()
     {
+        Realtime.MatchChanged += OnMatchChangedAsync;
         await LoadMathAsync();
+    }
+
+    private Task OnMatchChangedAsync(int tournamentId, int matchId) => matchId != PredictionDTO.MatchId
+        ? Task.CompletedTask
+        : InvokeAsync(async () =>
+        {
+            await LoadMathAsync();
+            StateHasChanged();
+        });
+
+    public void Dispose()
+    {
+        Realtime.MatchChanged -= OnMatchChangedAsync;
+        lockTimer.Dispose();
     }
 
     private async Task LoadMathAsync()
@@ -53,6 +75,7 @@ public partial class PredictionForm
             return;
         }
         match = responseHttp.Response;
+        lockTimer.Schedule([match!.Date], () => InvokeAsync(StateHasChanged));
     }
 
     private void OnInvalidSubmit(EditContext editContext)
@@ -69,7 +92,7 @@ public partial class PredictionForm
     {
         var formWasEdited = editContext.IsModified();
 
-        if (!formWasEdited || FormPostedSuccessfully)
+        if (!formWasEdited || FormPostedSuccessfully || IsLocked)
         {
             return;
         }
