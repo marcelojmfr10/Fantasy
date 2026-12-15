@@ -1,4 +1,5 @@
 using Fantasy.Frontend.Repositories;
+using Fantasy.Frontend.Services;
 using Fantasy.Shared.DTOs;
 using Fantasy.Shared.Resources;
 using Microsoft.AspNetCore.Authorization;
@@ -9,7 +10,7 @@ using MudBlazor;
 namespace Fantasy.Frontend.Pages.Groups;
 
 [Authorize(Roles = "Admin, User")]
-public partial class Positions
+public partial class Positions : IDisposable
 {
     private List<PositionDTO>? positions;
     private MudTable<PositionDTO> table = new();
@@ -27,11 +28,43 @@ public partial class Positions
 
     [Parameter, SupplyParameterFromQuery] public string Filter { get; set; } = string.Empty;
     [Parameter] public int GroupId { get; set; }
+    [Parameter] public int TournamentId { get; set; }
+    [Inject] private IRealtimeService Realtime { get; set; } = null!;
     [Parameter] public bool IsAnonymouns { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
+        Realtime.MatchChanged += OnMatchChangedAsync;
+        Realtime.MembersChanged += OnMembersChangedAsync;
+        Realtime.Reconnected += OnReconnectedAsync;
         await LoadAsync();
+    }
+
+    private Task OnMatchChangedAsync(int tournamentId, int matchId) =>
+        tournamentId == TournamentId ? InvokeAsync(ReloadAsync) : Task.CompletedTask;
+
+    private Task OnMembersChangedAsync(int groupId) =>
+        groupId == GroupId ? InvokeAsync(ReloadAsync) : Task.CompletedTask;
+
+    private Task OnReconnectedAsync() => InvokeAsync(ReloadAsync);
+
+    private async Task ReloadAsync()
+    {
+        if (loading)
+        {
+            return;
+        }
+
+        await LoadAsync();
+        await table.ReloadServerData();
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        Realtime.MatchChanged -= OnMatchChangedAsync;
+        Realtime.MembersChanged -= OnMembersChangedAsync;
+        Realtime.Reconnected -= OnReconnectedAsync;
     }
 
     private async Task LoadAsync()

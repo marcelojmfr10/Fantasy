@@ -637,4 +637,10 @@
   <data name="Rectangular" xml:space="preserve">
     <value>Rectangular</value>
   </data>
+  <data name="UserActivatedInGroup" xml:space="preserve">
+    <value>El administrador te activó en el grupo. Ya puedes pronosticar.</value>
+  </data>
+  <data name="PredictionLocked" xml:space="preserve">
+    <value>Partido bloqueado: el pronóstico ya no se puede editar.</value>
+  </data>
 </root>

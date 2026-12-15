@@ -637,4 +637,10 @@
   <data name="Rectangular" xml:space="preserve">
     <value>Rectangular</value>
   </data>
+  <data name="UserActivatedInGroup" xml:space="preserve">
+    <value>The administrator activated you in the group. You can now make predictions.</value>
+  </data>
+  <data name="PredictionLocked" xml:space="preserve">
+    <value>This match is locked: predictions can no longer be edited.</value>
+  </data>
 </root>

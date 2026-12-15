@@ -1,4 +1,6 @@
+using Fantasy.Frontend.Helpers;
 using Fantasy.Frontend.Repositories;
+using Fantasy.Frontend.Services;
 using Fantasy.Shared.Entities;
 using Fantasy.Shared.Resources;
 using Microsoft.AspNetCore.Authorization;
@@ -10,8 +12,9 @@ using MudBlazor;
 namespace Fantasy.Frontend.Pages.Groups;
 
 [Authorize(Roles = "Admin, User")]
-public partial class Predictions
+public partial class Predictions : IDisposable
 {
+    private readonly LockTimer lockTimer = new();
     private List<Prediction>? predictions;
     private MudTable<Prediction> table = new();
     private readonly int[] pageSizeOptions = { 10, 25, 50, 100 };
@@ -23,6 +26,9 @@ public partial class Predictions
     private string username = string.Empty;
 
     [Parameter] public int GroupId { get; set; }
+    [Parameter] public int TournamentId { get; set; }
+
+    [Inject] private IRealtimeService Realtime { get; set; } = null!;
 
     [Inject] private IRepository Repository { get; set; } = null!;
     [Inject] private IDialogService DialogService { get; set; } = null!;
@@ -35,8 +41,70 @@ public partial class Predictions
 
     protected override async Task OnInitializedAsync()
     {
+        Realtime.MatchChanged += OnMatchChangedAsync;
+        Realtime.MembersChanged += OnMembersChangedAsync;
+        Realtime.Reconnected += OnReconnectedAsync;
+
         await LoadUserNameAsync();
         await Task.WhenAll(LoadAsync(), CheckUserEnabledAsync());
+    }
+
+    private Task OnMatchChangedAsync(int tournamentId, int matchId) =>
+        tournamentId == TournamentId ? InvokeAsync(ReloadAsync) : Task.CompletedTask;
+
+    private Task OnMembersChangedAsync(int groupId) =>
+        groupId == GroupId ? InvokeAsync(RefreshUserEnabledAsync) : Task.CompletedTask;
+
+    private Task OnReconnectedAsync() => InvokeAsync(async () =>
+    {
+        await RefreshUserEnabledAsync();
+        await ReloadAsync();
+    });
+
+    private async Task ReloadAsync()
+    {
+        if (loading)
+        {
+            return;
+        }
+
+        // Un partido nuevo todavía no tiene pronóstico.
+        await Repository.GetAsync($"api/groups/CheckPredictionsForAllMatches/{GroupId}");
+        await LoadAsync();
+        await table.ReloadServerData();
+        StateHasChanged();
+    }
+
+    private async Task RefreshUserEnabledAsync()
+    {
+        var wasEnabled = userEnabledForGroup;
+        await CheckUserEnabledAsync();
+        if (!wasEnabled && userEnabledForGroup)
+        {
+            Snackbar.Add(Localizer["UserActivatedInGroup"], Severity.Success);
+        }
+        StateHasChanged();
+    }
+
+    private void ScheduleLock(List<Prediction> items)
+    {
+        var dates = items
+            .Where(x => x.Match.GoalsLocal == null && x.Match.GoalsVisitor == null)
+            .Select(x => x.Match.Date)
+            .ToList();
+        lockTimer.Schedule(dates, () => InvokeAsync(() =>
+        {
+            StateHasChanged();
+            ScheduleLock(items);
+        }));
+    }
+
+    public void Dispose()
+    {
+        Realtime.MatchChanged -= OnMatchChangedAsync;
+        Realtime.MembersChanged -= OnMembersChangedAsync;
+        Realtime.Reconnected -= OnReconnectedAsync;
+        lockTimer.Dispose();
     }
 
     private async Task CheckUserEnabledAsync()
@@ -113,6 +181,7 @@ public partial class Predictions
         {
             return new TableData<Prediction> { Items = [], TotalItems = 0 };
         }
+        ScheduleLock(responseHttp.Response);
         return new TableData<Prediction>
         {
             Items = responseHttp.Response,
@@ -178,12 +247,6 @@ public partial class Predictions
             return true;
         }
 
-        var dateMatch = prediction.Match.Date.ToLocalTime();
-        var currentDate = DateTime.Now;
-        var minutesMatch = dateMatch.Subtract(DateTime.MinValue).TotalMinutes;
-        var minutesNow = currentDate.Subtract(DateTime.MinValue).TotalMinutes;
-        var difference = minutesNow - minutesMatch;
-        var canWatch = difference >= -10;
-        return canWatch;
+        return LockTimer.IsLocked(prediction.Match.Date);
     }
 }
