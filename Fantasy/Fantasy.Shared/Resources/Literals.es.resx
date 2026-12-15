@@ -153,6 +153,9 @@
   <data name="Image" xml:space="preserve">
     <value>Imagen</value>
   </data>
+  <data name="ImageLoadError" xml:space="preserve">
+    <value>No se pudo cargar la imagen. Prueba con otra.</value>
+  </data>
   <data name="LeaveAndLoseChanges" xml:space="preserve">
     <value>¿Deseas abandonar la página y perder los cambios?</value>
   </data>
