@@ -222,14 +222,13 @@ public class SecurityTests
     public async Task Activating_a_member_notifies_the_group()
     {
         var data = await CreateMatchWithPredictionAsync();
-        var userGroupId = await AddMemberAsync(data.GroupId, data.OwnerId);
         await using var connection = await ConnectHubAsync(data.OwnerClient);
         var received = new TaskCompletionSource<int>();
         connection.On<int>(HubEvents.MembersChanged, groupId => received.TrySetResult(groupId));
         await connection.InvokeAsync(HubEvents.SubscribeGroup, data.GroupId);
 
         var response = await data.OwnerClient.PutAsJsonAsync("api/userGroups/full",
-            new UserGroupDTO { Id = userGroupId, GroupId = data.GroupId, UserId = data.OwnerId, IsActive = true });
+            new UserGroupDTO { Id = data.UserGroupId, GroupId = data.GroupId, UserId = data.OwnerId, IsActive = true });
 
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
         Assert.AreEqual(data.GroupId, await received.Task.WaitAsync(TimeSpan.FromSeconds(10)));
@@ -259,6 +258,94 @@ public class SecurityTests
 
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
         Assert.AreEqual(data.MatchId, await received.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+    }
+
+    // ---------- 5. Grupos: solo su administrador ----------
+
+    [TestMethod]
+    public async Task Member_cannot_activate_himself()
+    {
+        var data = await CreateMatchWithPredictionAsync();
+        var (intruder, intruderId) = await LoginAsNewUserAsync(UserType.User);
+        var memberId = await AddMemberAsync(data.GroupId, intruderId);
+
+        var response = await intruder.PutAsJsonAsync("api/userGroups/full",
+            new UserGroupDTO { Id = memberId, GroupId = data.GroupId, UserId = intruderId, IsActive = true });
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.IsFalse((await FindMemberAsync(memberId)).IsActive);
+    }
+
+    [TestMethod]
+    public async Task User_cannot_add_members_to_another_users_group()
+    {
+        var data = await CreateMatchWithPredictionAsync();
+        var (intruder, intruderId) = await LoginAsNewUserAsync(UserType.User);
+
+        var response = await intruder.PostAsJsonAsync("api/userGroups/full",
+            new UserGroupDTO { GroupId = data.GroupId, UserId = intruderId });
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Group_admin_and_admin_can_manage_members()
+    {
+        var data = await CreateMatchWithPredictionAsync();
+        var (admin, _) = await LoginAsNewUserAsync(UserType.Admin);
+        var (_, newUserId) = await LoginAsNewUserAsync(UserType.User);
+
+        var added = await data.OwnerClient.PostAsJsonAsync("api/userGroups/full",
+            new UserGroupDTO { GroupId = data.GroupId, UserId = newUserId });
+        var updated = await admin.PutAsJsonAsync("api/userGroups/full",
+            new UserGroupDTO { Id = data.UserGroupId, GroupId = data.GroupId, UserId = data.OwnerId, IsActive = true });
+
+        Assert.AreEqual(HttpStatusCode.OK, added.StatusCode, await added.Content.ReadAsStringAsync());
+        Assert.AreEqual(HttpStatusCode.OK, updated.StatusCode, await updated.Content.ReadAsStringAsync());
+    }
+
+    [TestMethod]
+    [DataRow("PUT", "api/userGroups")]
+    [DataRow("POST", "api/userGroups")]
+    [DataRow("DELETE", "api/userGroups/{member}")]
+    [DataRow("PUT", "api/groups")]
+    [DataRow("POST", "api/groups")]
+    [DataRow("DELETE", "api/groups/{group}")]
+    [DataRow("PUT", "api/groups/full")]
+    public async Task User_cannot_write_another_users_group(string method, string url)
+    {
+        var data = await CreateMatchWithPredictionAsync();
+        var (intruder, _) = await LoginAsNewUserAsync(UserType.User);
+        url = url.Replace("{group}", data.GroupId.ToString()).Replace("{member}", data.UserGroupId.ToString());
+
+        var response = await intruder.SendAsync(new HttpRequestMessage(new HttpMethod(method), url)
+        {
+            Content = JsonContent.Create(new GroupDTO { Id = data.GroupId, Name = "Robado", TournamentId = data.TournamentId, AdminId = "x", Code = "x" })
+        });
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, await response.Content.ReadAsStringAsync());
+    }
+
+    [TestMethod]
+    public async Task Group_admin_can_edit_his_group()
+    {
+        var data = await CreateMatchWithPredictionAsync();
+
+        var response = await data.OwnerClient.PutAsJsonAsync("api/groups/full",
+            new GroupDTO { Id = data.GroupId, Name = "Nuevo nombre", TournamentId = data.TournamentId, AdminId = data.OwnerId, Code = "x", IsActive = true });
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+    }
+
+    [TestMethod]
+    public async Task Inactive_member_cannot_edit_prediction()
+    {
+        var data = await CreateMatchWithPredictionAsync(memberIsActive: false);
+
+        var response = await data.OwnerClient.PutAsJsonAsync("api/predictions/full", data.Edit(3, 2));
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.AreEqual(1, (await FindPredictionAsync(data.PredictionId)).GoalsLocal);
     }
 
     // ---------- utilidades ----------
@@ -356,7 +443,7 @@ public class SecurityTests
     }
 
     private sealed record MatchData(HttpClient OwnerClient, string OwnerId, int TournamentId, int GroupId,
-        int MatchId, int LocalId, int VisitorId, int PredictionId)
+        int MatchId, int LocalId, int VisitorId, int PredictionId, int UserGroupId)
     {
         public PredictionDTO Edit(int local, int visitor) => new()
         {
@@ -370,7 +457,7 @@ public class SecurityTests
         };
     }
 
-    private static async Task<MatchData> CreateMatchWithPredictionAsync()
+    private static async Task<MatchData> CreateMatchWithPredictionAsync(bool memberIsActive = true)
     {
         var (client, ownerId) = await LoginAsNewUserAsync(UserType.User);
         using var scope = _factory.Services.CreateScope();
@@ -405,10 +492,19 @@ public class SecurityTests
             GoalsLocal = 1,
             GoalsVisitor = 0
         };
+        var member = new UserGroup { Group = group, UserId = ownerId, IsActive = memberIsActive };
         context.Predictions.Add(prediction);
+        context.UserGroups.Add(member);
         await context.SaveChangesAsync();
 
-        return new MatchData(client, ownerId, tournament.Id, group.Id, match.Id, local.Id, visitor.Id, prediction.Id);
+        return new MatchData(client, ownerId, tournament.Id, group.Id, match.Id, local.Id, visitor.Id, prediction.Id, member.Id);
+    }
+
+    private static async Task<UserGroup> FindMemberAsync(int id)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<DataContext>();
+        return await context.UserGroups.AsNoTracking().SingleAsync(x => x.Id == id);
     }
 
     private static async Task<Prediction> FindPredictionAsync(int id)

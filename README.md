@@ -17,7 +17,8 @@ Sistema de pronósticos de fútbol por grupos de amigos ("polla", "prode"). Un a
 
 Reglas de negocio:
 
-- Un pronóstico se puede editar hasta **10 minutos antes** del partido, y solo por su dueño.
+- Un pronóstico se puede editar hasta **10 minutos antes** del partido, y solo por su dueño si está activo en el grupo.
+- Solo el administrador de un grupo (o un administrador del sistema) puede editarlo, borrarlo o gestionar sus miembros.
 - Al **cerrar un partido** se asignan los puntos: 10 por marcador exacto.
 - Cada grupo pertenece a un torneo y tiene un código de invitación de 6 caracteres.
 - Las cuentas requieren correo confirmado; 3 intentos fallidos bloquean el acceso 5 minutos.
