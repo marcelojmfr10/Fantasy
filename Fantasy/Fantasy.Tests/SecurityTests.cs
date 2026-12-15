@@ -348,6 +348,23 @@ public class SecurityTests
         Assert.AreEqual(1, (await FindPredictionAsync(data.PredictionId)).GoalsLocal);
     }
 
+    // ---------- 6. Lista de usuarios solo para administradores ----------
+
+    [TestMethod]
+    [DataRow("api/accounts/paginated")]
+    [DataRow("api/accounts/totalRecordsPaginated")]
+    public async Task Only_admin_can_list_users(string url)
+    {
+        var (user, _) = await LoginAsNewUserAsync(UserType.User);
+        var (admin, _) = await LoginAsNewUserAsync(UserType.Admin);
+
+        var forbidden = await user.GetAsync(url);
+        var allowed = await admin.GetAsync(url);
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        Assert.AreEqual(HttpStatusCode.OK, allowed.StatusCode);
+    }
+
     // ---------- utilidades ----------
 
     private static HttpClient CreateClient() => _factory.CreateClient(new WebApplicationFactoryClientOptions

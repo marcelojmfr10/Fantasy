@@ -42,7 +42,7 @@ public class AccountsController : ControllerBase
     }
 
 
-    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme, Roles = nameof(UserType.Admin))]
     [HttpGet("paginated")]
     public async Task<IActionResult> GetAsync([FromQuery] PaginationDTO pagination)
     {
@@ -54,7 +54,7 @@ public class AccountsController : ControllerBase
         return BadRequest();
     }
 
-    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme, Roles = nameof(UserType.Admin))]
     [HttpGet("totalRecordsPaginated")]
     public async Task<IActionResult> GetPagesAsync([FromQuery] PaginationDTO pagination)
     {

@@ -90,6 +90,7 @@ dotnet test Fantasy/Fantasy.Tests
 `SecurityTests` levanta la API con `WebApplicationFactory`, crea la base temporal `FantasyTests_Security` en LocalDB, la borra al terminar y sustituye el envío de correo. Comprueban que:
 
 - Las escrituras de administración exigen el rol `Admin`.
+- La lista de usuarios (`api/accounts/paginated` y `totalRecordsPaginated`) también.
 - Un usuario solo puede editar su propio pronóstico.
 - El rol no se puede elegir desde el cliente.
 
