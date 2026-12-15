@@ -16,9 +16,13 @@ public class MatchesController : GenericController<Match>
 {
     private readonly IMatchesUnitOfWork _matchesUnitOfWork;
 
-    public MatchesController(IGenericUnitOfWork<Match> unitOfWork, IMatchesUnitOfWork matchesUnitOfWork) : base(unitOfWork)
+    private readonly IRealtimeNotifier _notifier;
+
+    public MatchesController(IGenericUnitOfWork<Match> unitOfWork, IMatchesUnitOfWork matchesUnitOfWork,
+        IRealtimeNotifier notifier) : base(unitOfWork)
     {
         _matchesUnitOfWork = matchesUnitOfWork;
+        _notifier = notifier;
     }
 
     [HttpGet("paginated")]
@@ -60,6 +64,7 @@ public class MatchesController : GenericController<Match>
         var action = await _matchesUnitOfWork.AddAsync(matchDTO);
         if (action.WasSuccess)
         {
+            await _notifier.MatchChangedAsync(matchDTO.TournamentId, action.Result!.Id);
             return Ok(action.Result);
         }
         return BadRequest(action.Message);
@@ -71,8 +76,22 @@ public class MatchesController : GenericController<Match>
         var action = await _matchesUnitOfWork.UpdateAsync(matchDTO);
         if (action.WasSuccess)
         {
+            await _notifier.MatchChangedAsync(matchDTO.TournamentId, matchDTO.Id);
             return Ok(action.Result);
         }
         return BadRequest(action.Message);
+    }
+
+    [HttpDelete("{id}")]
+    public override async Task<IActionResult> DeleteAsync(int id)
+    {
+        // El torneo hay que leerlo antes de borrar el partido.
+        var match = await _matchesUnitOfWork.GetAsync(id);
+        var response = await base.DeleteAsync(id);
+        if (response is NoContentResult && match.WasSuccess)
+        {
+            await _notifier.MatchChangedAsync(match.Result!.TournamentId, id);
+        }
+        return response;
     }
 }

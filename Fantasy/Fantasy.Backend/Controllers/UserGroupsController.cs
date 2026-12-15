@@ -1,4 +1,5 @@
-﻿using Fantasy.Backend.UnitsOfWork.Interfaces;
+﻿using Fantasy.Backend.Helpers;
+using Fantasy.Backend.UnitsOfWork.Interfaces;
 using Fantasy.Shared.DTOs;
 using Fantasy.Shared.Entities;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -14,9 +15,13 @@ public class UserGroupsController : GenericController<UserGroup>
 {
     private readonly IUserGroupsUnitOfWork _userGroupsUnitOfWork;
 
-    public UserGroupsController(IGenericUnitOfWork<UserGroup> unitOfWork, IUserGroupsUnitOfWork userGroupsUnitOfWork) : base(unitOfWork)
+    private readonly IRealtimeNotifier _notifier;
+
+    public UserGroupsController(IGenericUnitOfWork<UserGroup> unitOfWork, IUserGroupsUnitOfWork userGroupsUnitOfWork,
+        IRealtimeNotifier notifier) : base(unitOfWork)
     {
         _userGroupsUnitOfWork = userGroupsUnitOfWork;
+        _notifier = notifier;
     }
 
     [HttpGet("paginated")]
@@ -48,6 +53,7 @@ public class UserGroupsController : GenericController<UserGroup>
         var action = await _userGroupsUnitOfWork.JoinAsync(joinGroupDTO);
         if (action.WasSuccess)
         {
+            await _notifier.MembersChangedAsync(action.Result!.Group.Id);
             return Ok(action.Result);
         }
         return BadRequest(action.Message);
@@ -71,6 +77,8 @@ public class UserGroupsController : GenericController<UserGroup>
         var action = await _userGroupsUnitOfWork.AddAsync(userGroupDTO);
         if (action.WasSuccess)
         {
+            await _notifier.MembersChangedAsync(action.Result!.Group.Id);
+            await _notifier.GroupsChangedAsync(action.Result.User.Email!);
             return Ok(action.Result);
         }
         return BadRequest(action.Message);
@@ -82,6 +90,7 @@ public class UserGroupsController : GenericController<UserGroup>
         var action = await _userGroupsUnitOfWork.UpdateAsync(userGroupDTO);
         if (action.WasSuccess)
         {
+            await _notifier.MembersChangedAsync(action.Result!.GroupId);
             return Ok(action.Result);
         }
         return BadRequest(action.Message);
