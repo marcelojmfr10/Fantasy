@@ -67,6 +67,7 @@ Para un CRUD nuevo: entidad en `Shared/Entities`, `DbSet` en `DataContext`, migr
 - Un pronóstico solo se edita hasta 10 minutos antes del partido, y solo si su dueño está activo en el grupo.
 - Un grupo y sus miembros solo los gestiona el administrador del grupo (o un `Admin`): `GroupsController` y `UserGroupsController` usan `[AdminWrites]` + `[OwnerWrite]`.
 - Controladores de administración: `[AdminWrites]` (todo lo que no sea GET exige `Admin`). Si un usuario normal debe escribir ahí, `[OwnerWrite]` y validar el dueño con el usuario del token, nunca con el DTO.
+- La lista de usuarios (datos personales) solo la lee un `Admin`.
 - El rol (`UserType`) nunca se toma del cliente. Solo un administrador puede registrar administradores.
 - Al arrancar, `SeedDb` ejecuta `EnsureCreated` y siembra países y roles; no añadir usuarios ni datos de prueba ahí.
 
