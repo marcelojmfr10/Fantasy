@@ -1,4 +1,4 @@
-using Fantasy.Backend.Data;
+﻿using Fantasy.Backend.Data;
 using Fantasy.Backend.Helpers;
 using Fantasy.Shared.DTOs;
 using Fantasy.Shared.Entities;
@@ -204,6 +204,16 @@ public class SecurityTests
         });
 
         Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    // ---------- 4. Tiempo real ----------
+
+    [TestMethod]
+    public async Task Realtime_hub_is_available()
+    {
+        var response = await CreateClient().PostAsync("hubs/fantasy/negotiate?negotiateVersion=1", null);
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
     }
 
     // ---------- utilidades ----------
