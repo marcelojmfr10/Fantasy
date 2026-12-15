@@ -643,4 +643,7 @@
   <data name="PredictionLocked" xml:space="preserve">
     <value>This match is locked: predictions can no longer be edited.</value>
   </data>
+  <data name="ERR019" xml:space="preserve">
+    <value>You are not active in this group.</value>
+  </data>
 </root>

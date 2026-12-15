@@ -14,4 +14,6 @@ public interface IGroupsRepository
     Task<ActionResponse<Group>> GetAsync(int id);
     Task<ActionResponse<IEnumerable<Group>>> GetAsync(PaginationDTO pagination);
     Task<ActionResponse<int>> GetTotalRecordsAsync(PaginationDTO pagination);
+
+    Task<bool> IsAdminAsync(int groupId, string email);
 }

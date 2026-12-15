@@ -314,4 +314,7 @@ public class GroupsRepository : GenericRepository<Group>, IGroupsRepository
             Result = groups
         };
     }
+
+    public Task<bool> IsAdminAsync(int groupId, string email) =>
+        _context.Groups.AnyAsync(x => x.Id == groupId && x.Admin.Email == email);
 }

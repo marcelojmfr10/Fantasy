@@ -643,4 +643,7 @@
   <data name="PredictionLocked" xml:space="preserve">
     <value>Partido bloqueado: el pronóstico ya no se puede editar.</value>
   </data>
+  <data name="ERR019" xml:space="preserve">
+    <value>No estás activo en este grupo.</value>
+  </data>
 </root>
