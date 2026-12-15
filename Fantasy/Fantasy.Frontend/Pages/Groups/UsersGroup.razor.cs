@@ -1,4 +1,5 @@
 using Fantasy.Frontend.Repositories;
+using Fantasy.Frontend.Services;
 using Fantasy.Shared.DTOs;
 using Fantasy.Shared.Entities;
 using Fantasy.Shared.Resources;
@@ -8,7 +9,7 @@ using MudBlazor;
 
 namespace Fantasy.Frontend.Pages.Groups;
 
-public partial class UsersGroup
+public partial class UsersGroup : IAsyncDisposable
 {
     private List<UserGroup>? userGroups;
     private MudTable<UserGroup> table = new();
@@ -20,6 +21,8 @@ public partial class UsersGroup
 
     [Parameter] public int GroupId { get; set; }
 
+    [Inject] private IRealtimeService Realtime { get; set; } = null!;
+
     [Inject] private IRepository Repository { get; set; } = null!;
     [Inject] private IDialogService DialogService { get; set; } = null!;
     [Inject] private ISnackbar Snackbar { get; set; } = null!;
@@ -30,7 +33,34 @@ public partial class UsersGroup
 
     protected override async Task OnInitializedAsync()
     {
+        Realtime.MembersChanged += OnMembersChangedAsync;
+        Realtime.Reconnected += OnReconnectedAsync;
+        await Realtime.SubscribeGroupAsync(GroupId);
         await LoadAsync();
+    }
+
+    private Task OnMembersChangedAsync(int groupId) =>
+        groupId == GroupId ? InvokeAsync(ReloadAsync) : Task.CompletedTask;
+
+    private Task OnReconnectedAsync() => InvokeAsync(ReloadAsync);
+
+    private async Task ReloadAsync()
+    {
+        if (loading)
+        {
+            return;
+        }
+
+        await LoadAsync();
+        await table.ReloadServerData();
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Realtime.MembersChanged -= OnMembersChangedAsync;
+        Realtime.Reconnected -= OnReconnectedAsync;
+        await Realtime.UnsubscribeGroupAsync(GroupId);
     }
 
     private async Task LoadAsync()

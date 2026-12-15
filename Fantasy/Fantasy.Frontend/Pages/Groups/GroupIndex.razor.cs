@@ -1,5 +1,6 @@
 using Fantasy.Frontend.Helpers;
 using Fantasy.Frontend.Repositories;
+using Fantasy.Frontend.Services;
 using Fantasy.Frontend.Shared;
 using Fantasy.Shared.Entities;
 using Fantasy.Shared.Resources;
@@ -14,8 +15,9 @@ using System.Security.Cryptography;
 namespace Fantasy.Frontend.Pages.Groups;
 
 [Authorize(Roles = "Admin, User")]
-public partial class GroupIndex
+public partial class GroupIndex : IAsyncDisposable
 {
+    private readonly HashSet<int> subscribedGroups = [];
     private List<Group>? Groups { get; set; }
     private MudTable<Group> table = new();
     private readonly int[] pageSizeOptions = { 10, 25, 50, 100 };
@@ -32,14 +34,60 @@ public partial class GroupIndex
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
     [Inject] private AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     [Inject] private IClipboardService ClipboardService { get; set; } = null!;
+    [Inject] private IRealtimeService Realtime { get; set; } = null!;
     [Inject] private IStringLocalizer<Parameters> Parameters { get; set; } = null!;
 
     [Parameter, SupplyParameterFromQuery] public string Filter { get; set; } = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
+        Realtime.MembersChanged += OnMembersChangedAsync;
+        Realtime.GroupsChanged += OnGroupsChangedAsync;
+        Realtime.Reconnected += OnGroupsChangedAsync;
+        await Realtime.StartAsync();
+
         await LoadUserNameAsync();
         await LoadTotalRecordsAsync();
+    }
+
+    private Task OnMembersChangedAsync(int groupId) =>
+        subscribedGroups.Contains(groupId) ? InvokeAsync(ReloadAsync) : Task.CompletedTask;
+
+    private Task OnGroupsChangedAsync() => InvokeAsync(ReloadAsync);
+
+    private async Task ReloadAsync()
+    {
+        if (loading)
+        {
+            return;
+        }
+
+        await LoadTotalRecordsAsync();
+        await table.ReloadServerData();
+        StateHasChanged();
+    }
+
+    // Se escuchan los grupos que se han mostrado, para refrescar el número de miembros.
+    private async Task SubscribeGroupsAsync(IEnumerable<Group> groups)
+    {
+        foreach (var group in groups)
+        {
+            if (subscribedGroups.Add(group.Id))
+            {
+                await Realtime.SubscribeGroupAsync(group.Id);
+            }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Realtime.MembersChanged -= OnMembersChangedAsync;
+        Realtime.GroupsChanged -= OnGroupsChangedAsync;
+        Realtime.Reconnected -= OnGroupsChangedAsync;
+        foreach (var id in subscribedGroups)
+        {
+            await Realtime.UnsubscribeGroupAsync(id);
+        }
     }
 
     private async Task LoadUserNameAsync()
@@ -129,6 +177,7 @@ public partial class GroupIndex
         {
             return new TableData<Group> { Items = [], TotalItems = 0 };
         }
+        await SubscribeGroupsAsync(responseHttp.Response);
         return new TableData<Group>
         {
             Items = responseHttp.Response,
