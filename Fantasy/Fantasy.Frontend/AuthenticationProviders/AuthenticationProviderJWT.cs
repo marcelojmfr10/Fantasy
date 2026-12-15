@@ -12,20 +12,19 @@ public class AuthenticationProviderJWT : AuthenticationStateProvider, ILoginServ
 {
     private readonly IJSRuntime _jSRuntime;
     private readonly HttpClient _httpClient;
-    private readonly string _tokenKey;
+    public const string TokenKey = "TOKEN_KEY";
     private readonly AuthenticationState _anonimous;
 
     public AuthenticationProviderJWT(IJSRuntime jSRuntime, HttpClient httpClient)
     {
         _jSRuntime = jSRuntime;
         _httpClient = httpClient;
-        _tokenKey = "TOKEN_KEY";
         _anonimous = new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
     }
 
     public override async Task<AuthenticationState> GetAuthenticationStateAsync()
     {
-        var token = await _jSRuntime.GetLocalStorage(_tokenKey);
+        var token = await _jSRuntime.GetLocalStorage(TokenKey);
         if (token is null)
         {
             return _anonimous;
@@ -36,14 +35,14 @@ public class AuthenticationProviderJWT : AuthenticationStateProvider, ILoginServ
 
     public async Task LoginAsync(string token)
     {
-        await _jSRuntime.SetLocalStorage(_tokenKey, token);
+        await _jSRuntime.SetLocalStorage(TokenKey, token);
         var authState = BuildAuthenticationState(token);
         NotifyAuthenticationStateChanged(Task.FromResult(authState));
     }
 
     public async Task LogoutAsync()
     {
-        await _jSRuntime.RemoveLocalStorage(_tokenKey);
+        await _jSRuntime.RemoveLocalStorage(TokenKey);
         _httpClient.DefaultRequestHeaders.Authorization = null;
         NotifyAuthenticationStateChanged(Task.FromResult(_anonimous));
     }

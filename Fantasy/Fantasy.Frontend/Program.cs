@@ -31,5 +31,6 @@ builder.Services.AddScoped<AuthenticationStateProvider, AuthenticationProviderJW
 builder.Services.AddScoped<ILoginService, AuthenticationProviderJWT>(x => x.GetRequiredService<AuthenticationProviderJWT>());
 
 builder.Services.AddScoped<IClipboardService, ClipboardService>();
+builder.Services.AddScoped<IRealtimeService, RealtimeService>();
 
 await builder.Build().RunAsync();
