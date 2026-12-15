@@ -211,6 +211,17 @@ public class PredictionsRepository : GenericRepository<Prediction>, IPredictions
             };
         }
 
+        var isActiveMember = await _context.UserGroups.AnyAsync(x =>
+            x.GroupId == currentPrediction.GroupId && x.UserId == currentPrediction.UserId && x.IsActive);
+        if (!isActiveMember)
+        {
+            return new ActionResponse<Prediction>
+            {
+                WasSuccess = false,
+                Message = "ERR019"
+            };
+        }
+
         currentPrediction.GoalsLocal = predictionDTO.GoalsLocal;
         currentPrediction.GoalsVisitor = predictionDTO.GoalsVisitor;
         try
