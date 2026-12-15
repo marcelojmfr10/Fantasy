@@ -1,11 +1,13 @@
-using Fantasy.Backend.Data;
+﻿using Fantasy.Backend.Data;
 using Fantasy.Backend.Helpers;
 using Fantasy.Shared.DTOs;
 using Fantasy.Shared.Entities;
 using Fantasy.Shared.Enums;
+using Fantasy.Shared.Realtime;
 using Fantasy.Shared.Responses;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -206,6 +208,59 @@ public class SecurityTests
         Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    // ---------- 4. Tiempo real ----------
+
+    [TestMethod]
+    public async Task Realtime_hub_is_available()
+    {
+        var response = await CreateClient().PostAsync("hubs/fantasy/negotiate?negotiateVersion=1", null);
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Activating_a_member_notifies_the_group()
+    {
+        var data = await CreateMatchWithPredictionAsync();
+        var userGroupId = await AddMemberAsync(data.GroupId, data.OwnerId);
+        await using var connection = await ConnectHubAsync(data.OwnerClient);
+        var received = new TaskCompletionSource<int>();
+        connection.On<int>(HubEvents.MembersChanged, groupId => received.TrySetResult(groupId));
+        await connection.InvokeAsync(HubEvents.SubscribeGroup, data.GroupId);
+
+        var response = await data.OwnerClient.PutAsJsonAsync("api/userGroups/full",
+            new UserGroupDTO { Id = userGroupId, GroupId = data.GroupId, UserId = data.OwnerId, IsActive = true });
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.AreEqual(data.GroupId, await received.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+    }
+
+    [TestMethod]
+    public async Task Closing_a_match_notifies_the_tournament()
+    {
+        var data = await CreateMatchWithPredictionAsync();
+        var (admin, _) = await LoginAsNewUserAsync(UserType.Admin);
+        await using var connection = await ConnectHubAsync(data.OwnerClient);
+        var received = new TaskCompletionSource<int>();
+        connection.On<int, int>(HubEvents.MatchChanged, (_, matchId) => received.TrySetResult(matchId));
+        await connection.InvokeAsync(HubEvents.SubscribeGroup, data.GroupId);
+
+        var response = await admin.PutAsJsonAsync("api/matches/full", new MatchDTO
+        {
+            Id = data.MatchId,
+            TournamentId = data.TournamentId,
+            LocalId = data.LocalId,
+            VisitorId = data.VisitorId,
+            Date = DateTime.UtcNow.AddDays(1),
+            IsActive = true,
+            GoalsLocal = 1,
+            GoalsVisitor = 0
+        });
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        Assert.AreEqual(data.MatchId, await received.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+    }
+
     // ---------- utilidades ----------
 
     private static HttpClient CreateClient() => _factory.CreateClient(new WebApplicationFactoryClientOptions
@@ -273,6 +328,31 @@ public class SecurityTests
         var user = await users.FindByEmailAsync(email);
         Assert.AreEqual(expected, user!.UserType);
         CollectionAssert.AreEqual(new[] { expected.ToString() }, (await users.GetRolesAsync(user)).ToArray());
+    }
+
+    private static async Task<HubConnection> ConnectHubAsync(HttpClient client)
+    {
+        var token = client.DefaultRequestHeaders.Authorization!.Parameter;
+        var connection = new HubConnectionBuilder()
+            .WithUrl(new Uri(client.BaseAddress!, HubEvents.Path), options =>
+            {
+                options.HttpMessageHandlerFactory = _ => _factory.Server.CreateHandler();
+                options.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.LongPolling;
+                options.AccessTokenProvider = () => Task.FromResult(token);
+            })
+            .Build();
+        await connection.StartAsync();
+        return connection;
+    }
+
+    private static async Task<int> AddMemberAsync(int groupId, string userId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<DataContext>();
+        var userGroup = new UserGroup { GroupId = groupId, UserId = userId };
+        context.UserGroups.Add(userGroup);
+        await context.SaveChangesAsync();
+        return userGroup.Id;
     }
 
     private sealed record MatchData(HttpClient OwnerClient, string OwnerId, int TournamentId, int GroupId,

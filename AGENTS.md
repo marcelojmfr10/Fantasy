@@ -32,6 +32,7 @@ dotnet ef database update --project Fantasy/Fantasy.Backend
 | Datos iniciales (países, roles) | `Fantasy.Backend/Data/SeedDb.cs` |
 | Modelo EF, índices, relaciones | `Fantasy.Backend/Data/DataContext.cs` |
 | Permisos por controlador | `Fantasy.Backend/Helpers/AdminWritesAttribute.cs` (`[AdminWrites]`, `[OwnerWrite]`) |
+| Avisos en tiempo real | `Fantasy.Backend/Hubs/FantasyHub.cs`, `Helpers/RealtimeNotifier.cs`, `Fantasy.Shared/Realtime/HubEvents.cs` |
 | Paginación | `Fantasy.Backend/Helpers/QueryableExtensions.cs` (`Paginate()`) |
 | Login, registro, token, correo | `Fantasy.Backend/Controllers/AccountsController.cs` |
 | Cierre de partido y puntos | `MatchesRepository` |
@@ -61,6 +62,7 @@ Para un CRUD nuevo: entidad en `Shared/Entities`, `DbSet` en `DataContext`, migr
 - Paginar siempre con `Paginate()` (máximo 200 registros) y con un `OrderBy`.
 - Filtros: `Contains(filtro)` sin `ToLower()` (la collation ya ignora mayúsculas).
 - `User` es un `IdentityUser`: los campos sensibles llevan `[JsonIgnore]`. No exponer nuevos.
+- Si una escritura cambia miembros o partidos, avisar desde el controlador con `IRealtimeNotifier`, solo tras `WasSuccess`. El hub envía Ids, nunca datos.
 - Los puntos solo los asigna el cierre de partido (10 por marcador exacto).
 - Un pronóstico solo se edita hasta 10 minutos antes del partido.
 - Controladores de administración: `[AdminWrites]` (todo lo que no sea GET exige `Admin`). Si un usuario normal debe escribir ahí, `[OwnerWrite]` y validar el dueño con el usuario del token, nunca con el DTO.

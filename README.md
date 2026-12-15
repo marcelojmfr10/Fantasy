@@ -92,6 +92,18 @@ dotnet test Fantasy/Fantasy.Tests
 - Un usuario solo puede editar su propio pronóstico.
 - El rol no se puede elegir desde el cliente.
 
+## Tiempo real
+
+SignalR en `/hubs/fantasy`. El servidor solo avisa que algo cambió (envía Ids) y el cliente vuelve a pedir los datos por la API, que aplica los permisos; por eso el hub admite anónimos.
+
+| Evento | Quién lo recibe | Cuándo |
+|---|---|---|
+| `MembersChanged(groupId)` | quienes miran el grupo | alguien se une, se agrega o se activa/desactiva |
+| `MatchChanged(tournamentId, matchId)` | quienes miran un grupo del torneo | partido creado, editado, cerrado o borrado |
+| `GroupsChanged()` | el usuario afectado | un administrador lo agrega a un grupo |
+
+El bloqueo de 10 minutos no viaja por el hub: lo calcula el cliente con la hora del partido (el backend lo valida igual). Los avisos se guardan en memoria del proceso: con más de una instancia haría falta Azure SignalR Service.
+
 ## Seguridad
 
 - `[AdminWrites]`: en ese controlador todo lo que no sea GET exige `Admin`.
@@ -131,6 +143,10 @@ En Azure SQL cada consulta suma latencia de red, así que la diferencia es mayor
 | `Mail__Password` | contraseña de aplicación |
 | `Url Frontend` | dominio del frontend |
 | `AllowedOrigins__0` | `https://<dominio-del-frontend>` (sin `/` final) |
+
+**Tiempo real**
+
+- App Service → Configuración → Configuración general: activar *Web sockets* (sin ellos SignalR usa long polling).
 
 **Frontend**
 
