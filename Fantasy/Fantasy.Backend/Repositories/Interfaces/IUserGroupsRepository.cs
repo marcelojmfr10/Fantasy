@@ -13,4 +13,6 @@ public interface IUserGroupsRepository
     Task<ActionResponse<UserGroup>> GetAsync(int id);
     Task<ActionResponse<IEnumerable<UserGroup>>> GetAsync(PaginationDTO pagination);
     Task<ActionResponse<int>> GetTotalRecordsAsync(PaginationDTO pagination);
+
+    Task<bool> IsGroupAdminOfMemberAsync(int userGroupId, string email);
 }

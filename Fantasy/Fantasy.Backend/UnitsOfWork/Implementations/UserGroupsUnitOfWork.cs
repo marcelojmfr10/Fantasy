@@ -28,4 +28,7 @@ public class UserGroupsUnitOfWork : GenericUnitOfWork<UserGroup>, IUserGroupsUni
     public async Task<ActionResponse<UserGroup>> JoinAsync(JoinGroupDTO joinGroupDTO) => await _userGroupsRepository.JoinAsync(joinGroupDTO);
 
     public async Task<ActionResponse<UserGroup>> GetAsync(int groupId, string email) => await _userGroupsRepository.GetAsync(groupId, email);
+
+    public Task<bool> IsGroupAdminOfMemberAsync(int userGroupId, string email) =>
+        _userGroupsRepository.IsGroupAdminOfMemberAsync(userGroupId, email);
 }

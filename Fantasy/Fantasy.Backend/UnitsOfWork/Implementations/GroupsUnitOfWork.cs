@@ -30,5 +30,7 @@ namespace Fantasy.Backend.UnitsOfWork.Implementations
         public async Task CheckPredictionsForAllMatchesAsync(int id) => await _groupsRepository.CheckPredictionsForAllMatchesAsync(id);
 
         public async Task<ActionResponse<IEnumerable<Group>>> GetAllAsync() => await _groupsRepository.GetAllAsync();
+
+        public Task<bool> IsAdminAsync(int groupId, string email) => _groupsRepository.IsAdminAsync(groupId, email);
     }
 }

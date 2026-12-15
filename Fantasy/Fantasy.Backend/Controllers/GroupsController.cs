@@ -1,6 +1,8 @@
-﻿using Fantasy.Backend.UnitsOfWork.Interfaces;
+﻿using Fantasy.Backend.Helpers;
+using Fantasy.Backend.UnitsOfWork.Interfaces;
 using Fantasy.Shared.DTOs;
 using Fantasy.Shared.Entities;
+using Fantasy.Shared.Enums;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -9,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Fantasy.Backend.Controllers;
 
 [ApiController]
+[AdminWrites]
 [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 [Route("api/[controller]")]
 public class GroupsController : GenericController<Group>
@@ -90,6 +93,7 @@ public class GroupsController : GenericController<Group>
         return BadRequest();
     }
 
+    [OwnerWrite]
     [HttpPost("full")]
     public async Task<IActionResult> PostAsync(GroupDTO groupDTO)
     {
@@ -102,9 +106,15 @@ public class GroupsController : GenericController<Group>
         return BadRequest(action.Message);
     }
 
+    [OwnerWrite]
     [HttpPut("full")]
     public async Task<IActionResult> PutAsync(GroupDTO groupDTO)
     {
+        if (!await CanManageAsync(groupDTO.Id))
+        {
+            return Forbid(JwtBearerDefaults.AuthenticationScheme);
+        }
+
         var action = await _groupsUnitOfWork.UpdateAsync(groupDTO);
         if (action.WasSuccess)
         {
@@ -112,4 +122,18 @@ public class GroupsController : GenericController<Group>
         }
         return BadRequest(action.Message);
     }
+
+    [OwnerWrite]
+    [HttpDelete("{id}")]
+    public override async Task<IActionResult> DeleteAsync(int id)
+    {
+        if (!await CanManageAsync(id))
+        {
+            return Forbid(JwtBearerDefaults.AuthenticationScheme);
+        }
+        return await base.DeleteAsync(id);
+    }
+
+    private async Task<bool> CanManageAsync(int groupId) => User.IsInRole(nameof(UserType.Admin)) ||
+        await _groupsUnitOfWork.IsAdminAsync(groupId, User.Identity!.Name!);
 }

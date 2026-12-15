@@ -264,4 +264,6 @@ public class UserGroupsRepository : GenericRepository<UserGroup>, IUserGroupsRep
         };
     }
 
+    public Task<bool> IsGroupAdminOfMemberAsync(int userGroupId, string email) =>
+        _context.UserGroups.AnyAsync(x => x.Id == userGroupId && x.Group.Admin.Email == email);
 }
