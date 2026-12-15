@@ -102,6 +102,8 @@ SignalR en `/hubs/fantasy`. El servidor solo avisa que algo cambió (envía Ids)
 | `MatchChanged(tournamentId, matchId)` | quienes miran un grupo del torneo | partido creado, editado, cerrado o borrado |
 | `GroupsChanged()` | el usuario afectado | un administrador lo agrega a un grupo |
 
+En el frontend, *Mis grupos*, el detalle del grupo, los miembros y el formulario de pronóstico se actualizan solos y reconectan si se corta la conexión.
+
 El bloqueo de 10 minutos no viaja por el hub: lo calcula el cliente con la hora del partido (el backend lo valida igual). Los avisos se guardan en memoria del proceso: con más de una instancia haría falta Azure SignalR Service.
 
 ## Seguridad

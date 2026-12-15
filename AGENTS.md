@@ -76,6 +76,7 @@ Para un CRUD nuevo: entidad en `Shared/Entities`, `DbSet` en `DataContext`, migr
 - Marcadores de partido: componente `Shared/MatchScore.razor`.
 - Estilos en `wwwroot/css/app.css` (`toolbar-title`, `row-actions`, `mobile-row`, `score-input`). Evitar tamaños fijos en `style`.
 - Diálogos: los valores por defecto están en `MudDialogProvider` (`MainLayout.razor`).
+- Tiempo real: suscribirse a `IRealtimeService`, recargar con `InvokeAsync` (también en `Reconnected`) y desuscribirse en `Dispose`. El bloqueo por hora usa `Helpers/LockTimer.cs`.
 - Cargas: el spinner es solo para la primera carga y debe apagarse también en error.
 - Escapar los filtros con `Uri.EscapeDataString`.
 - La URL del API está en `wwwroot/appsettings*.json` (`ApiUrl`).
