@@ -62,7 +62,7 @@ Para un CRUD nuevo: entidad en `Shared/Entities`, `DbSet` en `DataContext`, migr
 - Paginar siempre con `Paginate()` (máximo 200 registros) y con un `OrderBy`.
 - Filtros: `Contains(filtro)` sin `ToLower()` (la collation ya ignora mayúsculas).
 - `User` es un `IdentityUser`: los campos sensibles llevan `[JsonIgnore]`. No exponer nuevos.
-- Si una escritura cambia miembros o partidos, avisar desde el controlador con `IRealtimeNotifier`, solo tras `WasSuccess`. El hub envía Ids, nunca datos.
+- Si una escritura cambia miembros o partidos, avisar desde el controlador con `IRealtimeNotifier`, solo tras `WasSuccess`. El hub envía Ids, nunca datos. Reconoce al usuario porque JWT es el `DefaultAuthenticateScheme` en `Program.cs`: no quitarlo.
 - Los puntos solo los asigna el cierre de partido (10 por marcador exacto).
 - Los pronósticos ajenos se ocultan en el API hasta que el partido se bloquea, y solo los ven los miembros del grupo o un `Admin` (`MatchPredictionsQuery`). `GET api/predictions/{id}` solo responde al dueño.
 - Un pronóstico solo se edita hasta 10 minutos antes del partido, y solo si su dueño está activo en el grupo.

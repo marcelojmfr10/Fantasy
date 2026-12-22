@@ -235,6 +235,22 @@ public class SecurityTests
     }
 
     [TestMethod]
+    public async Task Adding_a_member_notifies_that_user()
+    {
+        var data = await CreateMatchWithPredictionAsync();
+        var (added, addedId) = await LoginAsNewUserAsync(UserType.User);
+        await using var connection = await ConnectHubAsync(added);
+        var received = new TaskCompletionSource();
+        connection.On(HubEvents.GroupsChanged, () => received.TrySetResult());
+
+        var response = await data.OwnerClient.PostAsJsonAsync("api/userGroups/full",
+            new UserGroupDTO { GroupId = data.GroupId, UserId = addedId });
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        await received.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    [TestMethod]
     public async Task Closing_a_match_notifies_the_tournament()
     {
         var data = await CreateMatchWithPredictionAsync();
