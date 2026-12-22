@@ -92,6 +92,8 @@ dotnet test Fantasy/Fantasy.Tests
 - Las escrituras de administración exigen el rol `Admin`.
 - La lista de usuarios (`api/accounts/paginated` y `totalRecordsPaginated`) también.
 - Un usuario solo puede editar su propio pronóstico.
+- Los pronósticos ajenos solo se ven dentro del grupo y desde 10 minutos antes del partido.
+- Las posiciones exigen iniciar sesión.
 - El rol no se puede elegir desde el cliente.
 
 ## Tiempo real

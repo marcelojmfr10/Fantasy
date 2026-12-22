@@ -17,7 +17,7 @@ public class PredictionsUnitOfWork : GenericUnitOfWork<Prediction>, IPredictions
 
     public override async Task<ActionResponse<IEnumerable<Prediction>>> GetAsync(PaginationDTO pagination) => await _predictionsRepository.GetAsync(pagination);
 
-    public override async Task<ActionResponse<Prediction>> GetAsync(int id) => await _predictionsRepository.GetAsync(id);
+    public async Task<ActionResponse<Prediction>> GetAsync(int id, string email) => await _predictionsRepository.GetAsync(id, email);
 
     public async Task<ActionResponse<Prediction>> AddAsync(PredictionDTO AddAsync) => await _predictionsRepository.AddAsync(AddAsync);
 
@@ -29,9 +29,9 @@ public class PredictionsUnitOfWork : GenericUnitOfWork<Prediction>, IPredictions
 
     public async Task<ActionResponse<int>> GetTotalRecordsForPositionsAsync(PaginationDTO pagination) => await _predictionsRepository.GetTotalRecordsForPositionsAsync(pagination);
 
-    public async Task<ActionResponse<IEnumerable<Prediction>>> GetAllPredictionsAsync(PaginationDTO pagination) => await _predictionsRepository.GetAllPredictionsAsync(pagination);
+    public async Task<ActionResponse<IEnumerable<Prediction>>> GetAllPredictionsAsync(PaginationDTO pagination, bool isAdmin) => await _predictionsRepository.GetAllPredictionsAsync(pagination, isAdmin);
 
-    public async Task<ActionResponse<int>> GetTotalRecordsAllPredictionsAsync(PaginationDTO pagination) => await _predictionsRepository.GetTotalRecordsAllPredictionsAsync(pagination);
+    public async Task<ActionResponse<int>> GetTotalRecordsAllPredictionsAsync(PaginationDTO pagination, bool isAdmin) => await _predictionsRepository.GetTotalRecordsAllPredictionsAsync(pagination, isAdmin);
 
     public async Task<ActionResponse<IEnumerable<Prediction>>> GetBalanceAsync(PaginationDTO pagination) => await _predictionsRepository.GetBalanceAsync(pagination);
 

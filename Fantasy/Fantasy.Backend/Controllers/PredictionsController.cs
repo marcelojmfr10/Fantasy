@@ -2,6 +2,7 @@
 using Fantasy.Backend.UnitsOfWork.Interfaces;
 using Fantasy.Shared.DTOs;
 using Fantasy.Shared.Entities;
+using Fantasy.Shared.Enums;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,6 +22,10 @@ public class PredictionsController : GenericController<Prediction>
         _predictionsUnitOfWork = predictionsUnitOfWork;
     }
 
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme, Roles = nameof(UserType.Admin))]
+    [HttpGet]
+    public override Task<IActionResult> GetAsync() => base.GetAsync();
+
     [HttpGet("paginated")]
     public override async Task<IActionResult> GetAsync(PaginationDTO pagination)
     {
@@ -36,7 +41,7 @@ public class PredictionsController : GenericController<Prediction>
     [HttpGet("{id}")]
     public override async Task<IActionResult> GetAsync(int id)
     {
-        var response = await _predictionsUnitOfWork.GetAsync(id);
+        var response = await _predictionsUnitOfWork.GetAsync(id, User.Identity!.Name!);
         if (response.WasSuccess)
         {
             return Ok(response.Result);
@@ -79,7 +84,6 @@ public class PredictionsController : GenericController<Prediction>
         return BadRequest(action.Message);
     }
 
-    [AllowAnonymous]
     [HttpGet("positions")]
     public async Task<IActionResult> GetPositionsAsync([FromQuery] PaginationDTO pagination)
     {
@@ -91,7 +95,6 @@ public class PredictionsController : GenericController<Prediction>
         return BadRequest();
     }
 
-    [AllowAnonymous]
     [HttpGet("totalRecordsForPositionsPaginated")]
     public async Task<IActionResult> GetTotalRecordsForPositionsAsync([FromQuery] PaginationDTO pagination)
     {
@@ -106,7 +109,8 @@ public class PredictionsController : GenericController<Prediction>
     [HttpGet("paginatedAllPredictions")]
     public async Task<IActionResult> GetAllPredictionsAsync([FromQuery] PaginationDTO pagination)
     {
-        var response = await _predictionsUnitOfWork.GetAllPredictionsAsync(pagination);
+        pagination.Email = User.Identity!.Name;
+        var response = await _predictionsUnitOfWork.GetAllPredictionsAsync(pagination, User.IsInRole(nameof(UserType.Admin)));
         if (response.WasSuccess)
         {
             return Ok(response.Result);
@@ -117,7 +121,8 @@ public class PredictionsController : GenericController<Prediction>
     [HttpGet("totalRecordsPaginatedAllPredictions")]
     public async Task<IActionResult> GetTotalRecordsAllPredictionsAsync([FromQuery] PaginationDTO pagination)
     {
-        var action = await _predictionsUnitOfWork.GetTotalRecordsAllPredictionsAsync(pagination);
+        pagination.Email = User.Identity!.Name;
+        var action = await _predictionsUnitOfWork.GetTotalRecordsAllPredictionsAsync(pagination, User.IsInRole(nameof(UserType.Admin)));
         if (action.WasSuccess)
         {
             return Ok(action.Result);

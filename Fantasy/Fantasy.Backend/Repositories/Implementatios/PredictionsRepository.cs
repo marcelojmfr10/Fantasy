@@ -49,15 +49,16 @@ public class PredictionsRepository : GenericRepository<Prediction>, IPredictions
         };
     }
 
-    public override async Task<ActionResponse<Prediction>> GetAsync(int id)
+    public async Task<ActionResponse<Prediction>> GetAsync(int id, string email)
     {
+        // Solo el dueño: un pronóstico ajeno se trata como inexistente.
         var prediction = await _context.Predictions
             .AsNoTracking()
             .Include(x => x.Match)
             .ThenInclude(x => x.Local)
             .Include(x => x.Match)
             .ThenInclude(x => x.Visitor)
-            .FirstOrDefaultAsync(x => x.Id == id);
+            .FirstOrDefaultAsync(x => x.Id == id && x.User.Email == email);
 
         if (prediction == null)
         {
@@ -301,25 +302,15 @@ public class PredictionsRepository : GenericRepository<Prediction>, IPredictions
         return queryable;
     }
 
-    public async Task<ActionResponse<IEnumerable<Prediction>>> GetAllPredictionsAsync(PaginationDTO pagination)
+    public async Task<ActionResponse<IEnumerable<Prediction>>> GetAllPredictionsAsync(PaginationDTO pagination, bool isAdmin)
     {
-        var queryable = _context.Predictions
+        var queryable = MatchPredictionsQuery(pagination, isAdmin)
             .AsNoTracking()
             .Include(x => x.Match)
             .ThenInclude(x => x.Local)
             .Include(x => x.Match)
             .ThenInclude(x => x.Visitor)
-            .Include(x => x.User)
-            .AsQueryable();
-
-        queryable = queryable.Where(x => x.GroupId == pagination.Id);
-        queryable = queryable.Where(x => x.MatchId == pagination.Id2);
-
-        if (!string.IsNullOrWhiteSpace(pagination.Filter))
-        {
-            queryable = queryable.Where(x => x.User.FirstName.Contains(pagination.Filter) ||
-                                                x.User.LastName.Contains(pagination.Filter));
-        }
+            .Include(x => x.User);
 
         return new ActionResponse<IEnumerable<Prediction>>
         {
@@ -332,24 +323,37 @@ public class PredictionsRepository : GenericRepository<Prediction>, IPredictions
         };
     }
 
-    public async Task<ActionResponse<int>> GetTotalRecordsAllPredictionsAsync(PaginationDTO pagination)
+    public async Task<ActionResponse<int>> GetTotalRecordsAllPredictionsAsync(PaginationDTO pagination, bool isAdmin)
     {
-        var queryable = _context.Predictions.AsQueryable();
-        queryable = queryable.Where(x => x.GroupId == pagination.Id);
-        queryable = queryable.Where(x => x.MatchId == pagination.Id2);
+        return new ActionResponse<int>
+        {
+            WasSuccess = true,
+            Result = await MatchPredictionsQuery(pagination, isAdmin).CountAsync()
+        };
+    }
+
+    // Los pronósticos ajenos solo se ven dentro del grupo y cuando el partido ya no admite cambios (ver UpdateAsync).
+    private IQueryable<Prediction> MatchPredictionsQuery(PaginationDTO pagination, bool isAdmin)
+    {
+        var lockedUntil = DateTime.UtcNow.AddMinutes(10);
+        var queryable = _context.Predictions
+            .Where(x => x.GroupId == pagination.Id && x.MatchId == pagination.Id2)
+            .Where(x => x.User.Email == pagination.Email ||
+                        x.Match.GoalsLocal != null || x.Match.GoalsVisitor != null || x.Match.Date <= lockedUntil);
+
+        if (!isAdmin)
+        {
+            queryable = queryable.Where(x => _context.UserGroups.Any(m =>
+                m.GroupId == x.GroupId && m.User.Email == pagination.Email));
+        }
 
         if (!string.IsNullOrWhiteSpace(pagination.Filter))
         {
             queryable = queryable.Where(x => x.User.FirstName.Contains(pagination.Filter) ||
-                                                x.User.LastName.Contains(pagination.Filter));
+                                             x.User.LastName.Contains(pagination.Filter));
         }
 
-        double count = await queryable.CountAsync();
-        return new ActionResponse<int>
-        {
-            WasSuccess = true,
-            Result = (int)count
-        };
+        return queryable;
     }
 
     public async Task<ActionResponse<IEnumerable<Prediction>>> GetBalanceAsync(PaginationDTO pagination)

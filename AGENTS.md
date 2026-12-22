@@ -64,6 +64,7 @@ Para un CRUD nuevo: entidad en `Shared/Entities`, `DbSet` en `DataContext`, migr
 - `User` es un `IdentityUser`: los campos sensibles llevan `[JsonIgnore]`. No exponer nuevos.
 - Si una escritura cambia miembros o partidos, avisar desde el controlador con `IRealtimeNotifier`, solo tras `WasSuccess`. El hub envía Ids, nunca datos.
 - Los puntos solo los asigna el cierre de partido (10 por marcador exacto).
+- Los pronósticos ajenos se ocultan en el API hasta que el partido se bloquea, y solo los ven los miembros del grupo o un `Admin` (`MatchPredictionsQuery`). `GET api/predictions/{id}` solo responde al dueño.
 - Un pronóstico solo se edita hasta 10 minutos antes del partido, y solo si su dueño está activo en el grupo.
 - Un grupo y sus miembros solo los gestiona el administrador del grupo (o un `Admin`): `GroupsController` y `UserGroupsController` usan `[AdminWrites]` + `[OwnerWrite]`.
 - Controladores de administración: `[AdminWrites]` (todo lo que no sea GET exige `Admin`). Si un usuario normal debe escribir ahí, `[OwnerWrite]` y validar el dueño con el usuario del token, nunca con el DTO.
