@@ -330,7 +330,8 @@ public class AccountsController : ControllerBase
             new("FirstName", user.FirstName),
             new("LastName", user.LastName),
             new("Photo", user.Photo ?? string.Empty),
-            new("CountryId", user.Country.Id.ToString())
+            // No usar user.Country: tras cambiar de país, EF la deja en null.
+            new("CountryId", user.CountryId.ToString())
         };
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["jwtKey"]!));
