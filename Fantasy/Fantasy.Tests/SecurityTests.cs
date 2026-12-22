@@ -348,6 +348,22 @@ public class SecurityTests
         Assert.AreEqual(1, (await FindPredictionAsync(data.PredictionId)).GoalsLocal);
     }
 
+    [TestMethod]
+    [DataRow("api/groups/all")]
+    [DataRow("api/groups/{group}")]
+    [DataRow("api/groups/CheckPredictionsForAllMatches/{group}")]
+    public async Task Groups_require_login(string url)
+    {
+        var data = await CreateMatchWithPredictionAsync();
+        url = url.Replace("{group}", data.GroupId.ToString());
+
+        var anonymous = await CreateClient().GetAsync(url);
+        var member = await data.OwnerClient.GetAsync(url);
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        Assert.AreEqual(HttpStatusCode.OK, member.StatusCode);
+    }
+
     // ---------- 6. Lista de usuarios solo para administradores ----------
 
     [TestMethod]
