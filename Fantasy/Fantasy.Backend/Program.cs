@@ -121,7 +121,8 @@ builder.Services.AddIdentity<User, IdentityRole>(x =>
     .AddEntityFrameworkStores<DataContext>()
     .AddDefaultTokenProviders();
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+// AddIdentity deja las cookies como esquema por defecto. Sin esto el hub no reconoce al usuario del token.
+builder.Services.AddAuthentication(x => x.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(x =>
     {
         x.TokenValidationParameters = new TokenValidationParameters
