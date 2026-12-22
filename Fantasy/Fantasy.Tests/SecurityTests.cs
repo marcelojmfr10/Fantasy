@@ -235,6 +235,30 @@ public class SecurityTests
     }
 
     [TestMethod]
+    public async Task Changing_country_returns_a_token_with_the_new_country()
+    {
+        var (client, _) = await LoginAsNewUserAsync(UserType.User);
+        int countryId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<DataContext>();
+            var country = new Country { Name = $"País {Guid.NewGuid():N}" };
+            context.Countries.Add(country);
+            await context.SaveChangesAsync();
+            countryId = country.Id;
+        }
+
+        var response = await client.PutAsJsonAsync("api/accounts",
+            new { FirstName = "Ana", LastName = "User", CountryId = countryId, Country = new { Id = countryId, Name = "País" } });
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, await response.Content.ReadAsStringAsync());
+        var token = await response.Content.ReadFromJsonAsync<TokenDTO>();
+        var claims = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(token!.Token).Claims.ToList();
+        Assert.AreEqual(countryId.ToString(), claims.Single(x => x.Type == "CountryId").Value);
+        Assert.AreEqual("Ana", claims.Single(x => x.Type == "FirstName").Value);
+    }
+
+    [TestMethod]
     public async Task Adding_a_member_notifies_that_user()
     {
         var data = await CreateMatchWithPredictionAsync();
