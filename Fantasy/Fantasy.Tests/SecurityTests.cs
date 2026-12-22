@@ -381,7 +381,96 @@ public class SecurityTests
         Assert.AreEqual(HttpStatusCode.OK, allowed.StatusCode);
     }
 
+    // ---------- 7. Pronósticos ajenos: ocultos hasta el bloqueo ----------
+
+    [TestMethod]
+    [DataRow("api/predictions/positions?id={group}")]
+    [DataRow("api/predictions/totalRecordsForPositionsPaginated?id={group}")]
+    public async Task Positions_require_login(string url)
+    {
+        var data = await CreateMatchWithPredictionAsync();
+        url = url.Replace("{group}", data.GroupId.ToString());
+
+        var anonymous = await CreateClient().GetAsync(url);
+        var member = await data.OwnerClient.GetAsync(url);
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        Assert.AreEqual(HttpStatusCode.OK, member.StatusCode);
+    }
+
+    [TestMethod]
+    [DataRow(11, false, 0)]
+    [DataRow(9, false, 1)]
+    [DataRow(1440, true, 1)]
+    public async Task Other_predictions_are_hidden_until_the_match_locks(int minutesLeft, bool hasResult, int visible)
+    {
+        var data = await CreateMatchWithPredictionAsync();
+        await ChangeMatchAsync(data.MatchId, minutesLeft, hasResult);
+        var (member, memberId) = await LoginAsNewUserAsync(UserType.User);
+        await AddMemberAsync(data.GroupId, memberId);
+
+        Assert.AreEqual(visible, await CountMatchPredictionsAsync(member, data));
+        Assert.AreEqual(1, await CountMatchPredictionsAsync(data.OwnerClient, data));
+    }
+
+    [TestMethod]
+    public async Task Only_members_and_admins_see_the_predictions_of_a_group()
+    {
+        var data = await CreateMatchWithPredictionAsync();
+        await ChangeMatchAsync(data.MatchId, minutesLeft: 5);
+        var (stranger, _) = await LoginAsNewUserAsync(UserType.User);
+        var (admin, _) = await LoginAsNewUserAsync(UserType.Admin);
+
+        Assert.AreEqual(0, await CountMatchPredictionsAsync(stranger, data));
+        Assert.AreEqual(1, await CountMatchPredictionsAsync(admin, data));
+    }
+
+    [TestMethod]
+    public async Task Prediction_by_id_is_only_for_its_owner()
+    {
+        var data = await CreateMatchWithPredictionAsync();
+        var (other, _) = await LoginAsNewUserAsync(UserType.User);
+        var url = $"api/predictions/{data.PredictionId}";
+
+        Assert.AreEqual(HttpStatusCode.NotFound, (await other.GetAsync(url)).StatusCode);
+        Assert.AreEqual(HttpStatusCode.OK, (await data.OwnerClient.GetAsync(url)).StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Only_admin_can_list_all_predictions()
+    {
+        var (user, _) = await LoginAsNewUserAsync(UserType.User);
+        var (admin, _) = await LoginAsNewUserAsync(UserType.Admin);
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, (await user.GetAsync("api/predictions")).StatusCode);
+        Assert.AreEqual(HttpStatusCode.OK, (await admin.GetAsync("api/predictions")).StatusCode);
+    }
+
     // ---------- utilidades ----------
+
+    // Comprueba además que el total que usa el paginador coincida con la lista.
+    private static async Task<int> CountMatchPredictionsAsync(HttpClient client, MatchData data)
+    {
+        var query = $"?id={data.GroupId}&id2={data.MatchId}";
+        var list = await client.GetFromJsonAsync<List<PredictionDTO>>("api/predictions/paginatedAllPredictions" + query);
+        var total = await client.GetFromJsonAsync<int>("api/predictions/totalRecordsPaginatedAllPredictions" + query);
+        Assert.AreEqual(list!.Count, total);
+        return total;
+    }
+
+    private static async Task ChangeMatchAsync(int matchId, int minutesLeft, bool hasResult = false)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<DataContext>();
+        var match = await context.Matches.SingleAsync(x => x.Id == matchId);
+        match.Date = DateTime.UtcNow.AddMinutes(minutesLeft);
+        if (hasResult)
+        {
+            match.GoalsLocal = 1;
+            match.GoalsVisitor = 0;
+        }
+        await context.SaveChangesAsync();
+    }
 
     private static HttpClient CreateClient() => _factory.CreateClient(new WebApplicationFactoryClientOptions
     {
